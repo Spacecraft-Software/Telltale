@@ -41,7 +41,12 @@ fn diagnostic_codes() -> Value {
     json!({
         "TUI_FALLBACK": "warn — `--format explore` was requested; Telltale has no explorer and prints JSON",
         "OUTPUT_PROFILE": "info (--verbose) — the resolved output format and the rule that chose it",
-        "ACCESSIBLE_MODE": "info (--verbose) — the accessible-mode state and the source that decided it"
+        "ACCESSIBLE_MODE": "info (--verbose) — the accessible-mode state and the source that decided it",
+        "THEME": "info (--verbose) — the resolved Steelbore theme, its base palette and deciding sources",
+        "CONFIG_UNREADABLE": "warn — the configuration file could not be read or parsed and is ignored",
+        "CONFIG_VALUE": "warn — a configuration value is not recognised and its default applies",
+        "NO_TRAY_HOST": "warn (tray run) — no StatusNotifierWatcher yet; the icon appears when a tray host starts",
+        "TRAY_HOST_LOST": "warn (tray run) — the tray host went away; the item re-registers when it returns"
     })
 }
 
@@ -153,80 +158,135 @@ fn format_parameter() -> Value {
 /// One schema object per command, in `describe` order.
 pub fn commands() -> Vec<Value> {
     vec![
-        json!({
-            "$schema": DRAFT,
-            "command": "telltale session get",
-            "description": "Classify the current session as wayland, wayland_xwayland, x11 or unknown.",
-            "parameters": {
-                "type": "object",
-                "properties": { "fields": fields_parameter(), "format": format_parameter() }
-            },
-            "output_schema": session_data(),
-            "exit_codes": { "0": "SUCCESS — classified (unknown included)", "2": "USAGE_ERROR — bad flag or field" },
-            "examples": [
-                { "command": "telltale session get", "description": "Show the session state as field: value lines" },
-                { "command": "telltale session get --json", "description": "Same, as one JSON document" },
-                { "command": "telltale session get --json --fields state,conflict", "description": "Only the state and the conflict flag" }
-            ],
-            "supports_json": true,
-            "supports_dry_run": false,
-            "idempotent": true,
-            "destructive": false
-        }),
-        json!({
-            "$schema": DRAFT,
-            "command": "telltale schema",
-            "description": "Print the JSON Schema of every command, or of one noun or command.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "noun": { "type": "string", "enum": ["session", "schema", "describe"], "description": "Limit to one noun" },
-                    "verb": { "type": "string", "enum": ["get"], "description": "Limit to one verb of the noun" },
-                    "provider": {
-                        "type": "string",
-                        "enum": ["anthropic", "openai", "gemini", "mcp"],
-                        "description": "Wrap the schema for an LLM provider's tool-calling API"
-                    }
-                }
-            },
-            "output_schema": { "type": "object", "description": "A JSON Schema document; printed without the metadata envelope" },
-            "exit_codes": { "0": "SUCCESS", "2": "USAGE_ERROR — bad flag", "3": "NOT_FOUND — no such noun or command" },
-            "examples": [
-                { "command": "telltale schema", "description": "Every command's schema" },
-                { "command": "telltale schema session get --json", "description": "The schema of one command, as JSON" },
-                { "command": "telltale schema --provider openai", "description": "Every command as OpenAI tools" }
-            ],
-            "supports_json": true,
-            "supports_dry_run": false,
-            "idempotent": true,
-            "destructive": false
-        }),
-        json!({
-            "$schema": DRAFT,
-            "command": "telltale describe",
-            "description": "Print the capability manifest and the resolved output profile.",
-            "parameters": { "type": "object", "properties": { "format": format_parameter() } },
-            "output_schema": {
-                "type": "object",
-                "required": ["tool", "version", "commands", "profile"],
-                "properties": {
-                    "tool": { "type": "string" },
-                    "version": { "type": "string" },
-                    "commands": { "type": "array" },
-                    "profile": { "type": "object" }
-                }
-            },
-            "exit_codes": { "0": "SUCCESS", "2": "USAGE_ERROR — bad flag" },
-            "examples": [
-                { "command": "telltale describe", "description": "The manifest as field: value lines" },
-                { "command": "telltale describe --json", "description": "The manifest as JSON" }
-            ],
-            "supports_json": true,
-            "supports_dry_run": false,
-            "idempotent": true,
-            "destructive": false
-        }),
+        session_get_command(),
+        tray_run_command(),
+        schema_command(),
+        describe_command(),
     ]
+}
+
+fn session_get_command() -> Value {
+    json!({
+        "$schema": DRAFT,
+        "command": "telltale session get",
+        "description": "Classify the current session as wayland, wayland_xwayland, x11 or unknown.",
+        "parameters": {
+            "type": "object",
+            "properties": { "fields": fields_parameter(), "format": format_parameter() }
+        },
+        "output_schema": session_data(),
+        "exit_codes": { "0": "SUCCESS — classified (unknown included)", "2": "USAGE_ERROR — bad flag or field" },
+        "examples": [
+            { "command": "telltale session get", "description": "Show the session state as field: value lines" },
+            { "command": "telltale session get --json", "description": "Same, as one JSON document" },
+            { "command": "telltale session get --json --fields state,conflict", "description": "Only the state and the conflict flag" }
+        ],
+        "supports_json": true,
+        "supports_dry_run": false,
+        "idempotent": true,
+        "destructive": false
+    })
+}
+
+fn tray_run_command() -> Value {
+    json!({
+        "$schema": DRAFT,
+        "command": "telltale tray run",
+        "description": "Show the session state as a StatusNotifierItem until quit, SIGTERM or SIGINT; SIGHUP re-detects.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "icon_style": {
+                    "type": "string",
+                    "enum": ["color", "symbolic", "mono"],
+                    "default": "color",
+                    "description": "How the icon is coloured"
+                },
+                "host_timeout": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86_400,
+                    "description": "Exit with code 7 if no tray host appears within this many seconds"
+                },
+                "theme": { "type": "string", "description": "Steelbore theme slug (Standard §11.6)" }
+            }
+        },
+        "output_schema": { "type": "null", "description": "A daemon: prints nothing on stdout" },
+        "exit_codes": {
+            "0": "SUCCESS — quit from the menu, SIGTERM, SIGINT, or a native frontend took over the bus name",
+            "2": "USAGE_ERROR — bad flag",
+            "5": "CONFLICT — another indicator owns org.spacecraftsoftware.Telltale",
+            "6": "BUS_UNAVAILABLE — no D-Bus session bus",
+            "7": "NO_TRAY_HOST — no StatusNotifierWatcher before --host-timeout"
+        },
+        "examples": [
+            { "command": "telltale tray run", "description": "Run the indicator" },
+            { "command": "telltale tray run --host-timeout 30 --json", "description": "Give up after 30 s without a tray host; errors as JSON" }
+        ],
+        "supports_json": false,
+        "supports_dry_run": false,
+        "idempotent": false,
+        "destructive": false
+    })
+}
+
+fn schema_command() -> Value {
+    json!({
+        "$schema": DRAFT,
+        "command": "telltale schema",
+        "description": "Print the JSON Schema of every command, or of one noun or command.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "noun": { "type": "string", "enum": ["session", "tray", "schema", "describe"], "description": "Limit to one noun" },
+                "verb": { "type": "string", "enum": ["get", "run"], "description": "Limit to one verb of the noun" },
+                "provider": {
+                    "type": "string",
+                    "enum": ["anthropic", "openai", "gemini", "mcp"],
+                    "description": "Wrap the schema for an LLM provider's tool-calling API"
+                }
+            }
+        },
+        "output_schema": { "type": "object", "description": "A JSON Schema document; printed without the metadata envelope" },
+        "exit_codes": { "0": "SUCCESS", "2": "USAGE_ERROR — bad flag", "3": "NOT_FOUND — no such noun or command" },
+        "examples": [
+            { "command": "telltale schema", "description": "Every command's schema" },
+            { "command": "telltale schema session get --json", "description": "The schema of one command, as JSON" },
+            { "command": "telltale schema --provider openai", "description": "Every command as OpenAI tools" }
+        ],
+        "supports_json": true,
+        "supports_dry_run": false,
+        "idempotent": true,
+        "destructive": false
+    })
+}
+
+fn describe_command() -> Value {
+    json!({
+        "$schema": DRAFT,
+        "command": "telltale describe",
+        "description": "Print the capability manifest and the resolved output profile.",
+        "parameters": { "type": "object", "properties": { "format": format_parameter() } },
+        "output_schema": {
+            "type": "object",
+            "required": ["tool", "version", "commands", "profile"],
+            "properties": {
+                "tool": { "type": "string" },
+                "version": { "type": "string" },
+                "commands": { "type": "array" },
+                "profile": { "type": "object" }
+            }
+        },
+        "exit_codes": { "0": "SUCCESS", "2": "USAGE_ERROR — bad flag" },
+        "examples": [
+            { "command": "telltale describe", "description": "The manifest as field: value lines" },
+            { "command": "telltale describe --json", "description": "The manifest as JSON" }
+        ],
+        "supports_json": true,
+        "supports_dry_run": false,
+        "idempotent": true,
+        "destructive": false
+    })
 }
 
 /// The whole-tool schema document.
@@ -331,7 +391,8 @@ mod tests {
 
     #[test]
     fn selection() {
-        assert_eq!(select(None, None).map(|v| v.len()), Some(3));
+        assert_eq!(select(None, None).map(|v| v.len()), Some(4));
+        assert_eq!(select(Some("tray"), Some("run")).map(|v| v.len()), Some(1));
         assert_eq!(select(Some("session"), None).map(|v| v.len()), Some(1));
         assert_eq!(
             select(Some("session"), Some("get")).map(|v| v.len()),

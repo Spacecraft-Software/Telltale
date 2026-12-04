@@ -6,4 +6,4 @@ allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 
 # Product names used in prose, not code identifiers.
-doc-valid-idents = ["XWayland", "Xwayland", "Xorg", "X.Org", ".."]
+doc-valid-idents = ["XWayland", "Xwayland", "Xorg", "X.Org", "StatusNotifierItem", "StatusNotifierWatcher", "OpenAI", ".."]

@@ -17,6 +17,15 @@ use std::thread;
 
 use serde_json::Value;
 
+/// Skips, or fails when CI sets `TELLTALE_REQUIRE_TOOLS`.
+fn skip(what: &str) {
+    assert!(
+        std::env::var_os("TELLTALE_REQUIRE_TOOLS").is_none(),
+        "{what} (TELLTALE_REQUIRE_TOOLS is set)"
+    );
+    eprintln!("[INFO] {what}; skipping");
+}
+
 fn strace() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("STRACE") {
         return Some(PathBuf::from(path));
@@ -80,7 +89,7 @@ fn assert_no_network(trace: &str) {
 #[test]
 fn reachable_wayland_never_touches_the_x_socket() {
     let Some(strace) = strace() else {
-        eprintln!("[INFO] strace not found; skipping the TLT-SRS-026 trace");
+        skip("strace not found");
         return;
     };
     let runtime = tempfile::tempdir().unwrap();
@@ -92,7 +101,7 @@ fn reachable_wayland_never_touches_the_x_socket() {
     let x_socket = x_dir.join(format!("X{display}"));
     let _ = std::fs::remove_file(&x_socket);
     let Ok(_x_listener) = UnixListener::bind(&x_socket) else {
-        eprintln!("[INFO] cannot create {}; skipping", x_socket.display());
+        skip(&format!("cannot create {}", x_socket.display()));
         return;
     };
 
@@ -121,7 +130,7 @@ fn reachable_wayland_never_touches_the_x_socket() {
 #[test]
 fn remote_display_opens_no_network_socket() {
     let Some(strace) = strace() else {
-        eprintln!("[INFO] strace not found; skipping the TLT-SRS-035 trace");
+        skip("strace not found");
         return;
     };
     for display in ["localhost:10.0", "host:0", "[::1]:0"] {

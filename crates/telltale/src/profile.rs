@@ -44,14 +44,14 @@ impl Env {
         }
     }
 
-    fn get(&self, name: &str) -> Option<&str> {
+    pub fn get(&self, name: &str) -> Option<&str> {
         self.vars.get(name).map(String::as_str)
     }
 
     /// Set to a non-empty value. Presence-based on purpose: harnesses export
     /// descriptive strings such as `AI_AGENT=claude-code_2-1-218_agent`, so
     /// matching `== "1"` would miss them (CLI Standard §5).
-    fn is_set(&self, name: &str) -> bool {
+    pub fn is_set(&self, name: &str) -> bool {
         self.get(name).is_some_and(|v| !v.is_empty())
     }
 
@@ -191,6 +191,7 @@ pub fn resolve_early(raw_args: &[String], env: &Env, stdout_tty: bool) -> Profil
         force: false,
         accessible: false,
         no_accessible: false,
+        theme: None,
     };
     let mut iter = raw_args.iter().peekable();
     while let Some(arg) = iter.next() {

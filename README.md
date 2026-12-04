@@ -18,8 +18,8 @@ variables. It then cross-checks the answer against logind and
 confident wrong icon. It never contacts an X server while a Wayland socket
 answers, so checking can never start an on-demand XWayland.
 
-> **Status: pre-release.** Detection and the `telltale` command work; the
-> tray icon and bar module are not written yet. See
+> **Status: pre-release.** Detection, the `telltale` command and the tray
+> icon work; the bar module and packaging are not written yet. See
 > the [PRD](https://github.com/Spacecraft-Software/Docs/blob/main/telltale/prd/PRD.md) (kept in the Docs repository) for the plan and [`CHANGELOG.md`](CHANGELOG.md) for
 > progress.
 
@@ -31,6 +31,21 @@ Targets: Niri, Margo, LeftWM, COSMIC, GNOME and KDE Plasma.
 cargo run -p telltale -- session get
 cargo run -p telltale -- session get --json
 cargo run -p telltale -- describe --json
+cargo run -p telltale -- tray run
+```
+
+`tray run` shows the state as a tray icon on any StatusNotifierItem host
+(KDE Plasma, COSMIC, Waybar, GNOME with the AppIndicator extension). Its menu
+offers Re-detect and Quit; `SIGHUP` re-detects. Icons follow the Steelbore
+theme (`--theme`, `SPACECRAFT_THEME`, or `/etc/steelbore/theme.toml`) and
+`--icon-style color|symbolic|mono`; the same keys can go in
+`$XDG_CONFIG_HOME/telltale/config.toml`:
+
+```toml
+icon_style = "symbolic"
+
+[theme]
+name = "tokyonight"
 ```
 
 `session get` prints the state and every source Telltale consulted. On a

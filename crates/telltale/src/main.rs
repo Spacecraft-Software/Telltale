@@ -14,6 +14,8 @@ mod diag;
 mod profile;
 mod render;
 mod schema;
+mod theme;
+mod tray;
 
 use std::ffi::OsString;
 use std::io::{IsTerminal, Write};
@@ -23,7 +25,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use clap::error::ErrorKind;
 
-use crate::cli::{Cli, Command, SessionVerb};
+use crate::cli::{Cli, Command, SessionVerb, TrayVerb};
 use crate::diag::{AppError, Diagnostic, Severity, exit};
 use crate::profile::{Env, Profile};
 
@@ -103,22 +105,67 @@ fn run(
 
     let profile = profile::resolve(&cli.global, env, stdout_tty);
     announce(&profile, command);
+    let (config, config_warning) = theme::load_config(env);
+    if let Some(reason) = config_warning {
+        Diagnostic::new(
+            Severity::Warn,
+            "CONFIG_UNREADABLE",
+            "configuration file ignored",
+            command,
+        )
+        .reason(reason)
+        .emit(&profile);
+    }
+    let is_tray = matches!(cli.command, Some(Command::Tray { .. }));
+    if !is_tray {
+        // The tray resolves its own theme, with the desktop portal consulted.
+        let resolved =
+            theme::resolve_theme(&profile, cli.global.theme.as_deref(), &config, env, None);
+        tray::report_theme(&profile, &resolved, command);
+    }
 
+    let output = dispatch(&cli, &profile, env, &config, command);
+    let text = output.map_err(|e| Box::new((e, profile.clone())))?;
+    write_stdout(&text).map_err(|e| Box::new((e, profile)))
+}
+
+/// Runs the selected command and returns its stdout text.
+fn dispatch(
+    cli: &Cli,
+    profile: &Profile,
+    env: &Env,
+    config: &theme::Config,
+    command: &str,
+) -> Result<String, AppError> {
     let fields = cli.global.fields.as_deref();
-    let output = if cli.global.version {
-        commands::version(&profile, command)
+    if cli.global.version {
+        commands::version(profile, command)
     } else {
         match &cli.command {
             Some(Command::Session {
                 verb: SessionVerb::Get,
-            }) => commands::session_get(&profile, fields, command),
-            Some(Command::Describe) => commands::describe(&profile, fields, command),
+            }) => commands::session_get(profile, fields, command),
+            Some(Command::Describe) => commands::describe(profile, fields, command),
+            Some(Command::Tray {
+                verb:
+                    TrayVerb::Run {
+                        icon_style,
+                        host_timeout,
+                    },
+            }) => {
+                let options = tray::Options {
+                    icon_style: *icon_style,
+                    host_timeout: *host_timeout,
+                    theme_flag: cli.global.theme.clone(),
+                };
+                tray::run(profile, env, config, &options, command).map(|()| String::new())
+            }
             Some(Command::Schema {
                 noun,
                 verb,
                 provider,
             }) => commands::schema(
-                &profile,
+                profile,
                 noun.as_deref(),
                 verb.as_deref(),
                 *provider,
@@ -132,9 +179,7 @@ fn run(
                 command,
             )),
         }
-    };
-    let text = output.map_err(|e| Box::new((e, profile.clone())))?;
-    write_stdout(&text).map_err(|e| Box::new((e, profile)))
+    }
 }
 
 /// Emits the warnings and `--verbose` narration that follow resolution.
@@ -209,6 +254,8 @@ fn help_hint(args: &[String]) -> String {
         "telltale session get --help".to_owned()
     } else if has("schema") {
         "telltale schema --help".to_owned()
+    } else if has("tray") {
+        "telltale tray run --help".to_owned()
     } else if has("describe") {
         "telltale describe --help".to_owned()
     } else {

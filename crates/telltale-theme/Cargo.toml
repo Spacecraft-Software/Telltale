@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "telltale-theme"
+description = "Steelbore theme resolution and state-icon rendering for Telltale"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+
+[dependencies]
+tiny-skia.workspace = true
+
+[dev-dependencies]
+# PNG output for the `render_icons` example only.
+tiny-skia = { workspace = true, features = ["png-format"] }
+
+[build-dependencies]
+toml.workspace = true
+
+[lints]
+workspace = true

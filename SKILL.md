@@ -19,6 +19,7 @@ license: GPL-3.0-or-later
 |---------|---------|
 | `telltale session get --json` | The session state, the probe that decided it, a `conflict` flag, the desktop slug and every consulted source |
 | `telltale describe --json` | The capability manifest and the resolved output profile |
+| `telltale tray run` | A long-running tray indicator for people; not useful to agents. Exits 5 if one already runs |
 | `telltale schema [session get] [--provider anthropic\|openai\|gemini\|mcp]` | JSON Schema 2020-12 for every command, optionally wrapped as LLM tools |
 
 Data commands print one JSON document, `{"metadata": {...}, "data": {...}}`,
@@ -38,7 +39,8 @@ when stdout is not a terminal or `AI_AGENT`/`AGENT` is set. Use
 ## Exit codes
 
 `0` success · `1` internal error · `2` bad flag, argument or field ·
-`3` `schema` asked for an unknown command. Every non-zero exit writes one
+`3` `schema` asked for an unknown command · `5` another tray instance runs ·
+`6` no D-Bus session bus · `7` no tray host before `--host-timeout`. Every non-zero exit writes one
 JSON line to stderr: `{"error": {"code", "exit_code", "message", "hint",
 "timestamp", "command", "docs_url"}}`. Run the `hint`; it is always a
 complete command.

@@ -3,7 +3,7 @@
 
 [workspace]
 resolver = "3"
-members = ["crates/telltale-core", "crates/telltale"]
+members = ["crates/telltale-core", "crates/telltale-theme", "crates/telltale"]
 
 [workspace.package]
 version = "0.1.0"
@@ -19,12 +19,17 @@ categories = ["command-line-utilities", "os::linux-apis"]
 
 [workspace.dependencies]
 telltale-core = { path = "crates/telltale-core", version = "0.1.0" }
+telltale-theme = { path = "crates/telltale-theme", version = "0.1.0" }
 
 clap = { version = "4.6.10", features = ["derive"] }
 jiff = "0.2.46"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 serde_norway = "0.9.42"
+ksni = { version = "0.3.8", default-features = false, features = ["async-io", "blocking", "ayatana"] }
+signal-hook = { version = "0.4.6", default-features = false, features = ["iterator"] }
+tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "simd"] }
+toml = { version = "1.1.8", default-features = false, features = ["parse", "serde", "std"] }
 x11rb = { version = "0.14.0", default-features = false }
 x11rb-protocol = { version = "0.14.0", default-features = false, features = ["std"] }
 zbus = { version = "5.19.0", default-features = false, features = ["blocking-api", "async-io"] }

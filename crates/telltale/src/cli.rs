@@ -32,6 +32,15 @@ Examples:
 Project: https://Telltale.SpacecraftSoftware.org/
 Maintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>";
 
+const TRAY_RUN_EXAMPLES: &str = "\
+Examples:
+  telltale tray run
+  telltale tray run --icon-style symbolic
+  telltale tray run --host-timeout 30 --json
+
+Project: https://Telltale.SpacecraftSoftware.org/
+Maintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>";
+
 const DESCRIBE_EXAMPLES: &str = "\
 Examples:
   telltale describe
@@ -108,6 +117,9 @@ pub struct GlobalArgs {
     /// Turn off accessible mode, overriding the environment
     #[arg(long, global = true)]
     pub no_accessible: bool,
+    /// Steelbore theme slug, such as `steelbore` or `tokyonight` (Standard §11.6)
+    #[arg(long, global = true, value_name = "SLUG")]
+    pub theme: Option<String>,
 }
 
 /// `--format` values (CLI Standard §2 rule 1).
@@ -144,6 +156,11 @@ pub enum Command {
         #[command(subcommand)]
         verb: SessionVerb,
     },
+    /// The system-tray indicator
+    Tray {
+        #[command(subcommand)]
+        verb: TrayVerb,
+    },
     /// Print the JSON Schema of every command, or of one command
     #[command(after_help = SCHEMA_EXAMPLES)]
     Schema {
@@ -166,6 +183,32 @@ pub enum SessionVerb {
     /// Classify the current session as `wayland`, `wayland_xwayland`, `x11` or `unknown`
     #[command(after_help = SESSION_GET_EXAMPLES)]
     Get,
+}
+
+/// Verbs of the `tray` noun.
+#[derive(Debug, Subcommand)]
+pub enum TrayVerb {
+    /// Show the session state as a StatusNotifierItem until quit
+    #[command(after_help = TRAY_RUN_EXAMPLES)]
+    Run {
+        /// How the icon is coloured
+        #[arg(long, value_enum, value_name = "STYLE")]
+        icon_style: Option<IconStyleArg>,
+        /// Exit with code 7 if no tray host appears within this many seconds
+        #[arg(long, value_name = "SECONDS", value_parser = clap::value_parser!(u32).range(1..=86_400))]
+        host_timeout: Option<u32>,
+    },
+}
+
+/// `--icon-style` values (TLT-SRS-080).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum IconStyleArg {
+    /// The state's colour on a dark or light tile
+    Color,
+    /// A single-colour glyph without a tile
+    Symbolic,
+    /// A single-colour glyph on the tile
+    Mono,
 }
 
 /// `schema --provider` values (Agentic CLI §5).

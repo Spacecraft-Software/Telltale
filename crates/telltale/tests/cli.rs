@@ -188,7 +188,7 @@ fn fields_restrict_the_data_object() {
 fn schema_is_draft_2020_12_and_documents_exit_codes() {
     let doc = json_stdout(&["schema"]);
     assert!(jsonschema::draft202012::meta::is_valid(&doc));
-    assert_eq!(doc["commands"].as_array().unwrap().len(), 3);
+    assert_eq!(doc["commands"].as_array().unwrap().len(), 4);
     for code in ["0", "1", "2", "3", "5", "6", "7"] {
         assert!(doc["exit_codes"].get(code).is_some(), "exit code {code}");
     }
@@ -340,4 +340,47 @@ fn output_is_utf8_without_bom() {
     let output = telltale().args(["describe"]).output().unwrap();
     assert!(!output.stdout.starts_with(&[0xEF, 0xBB, 0xBF]));
     String::from_utf8(output.stdout).unwrap();
+}
+
+// TLT-SRS-053, TLT-SRS-081: --verbose names the theme; accessible mode picks
+// the high-contrast sibling of the base palette.
+#[test]
+fn verbose_reports_the_theme_and_accessible_mode_lifts_it() {
+    let theme_line = |args: &[&str], env: &[(&str, &str)]| -> String {
+        let output = telltale()
+            .envs(env.iter().copied())
+            .args(args)
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        let line = stderr
+            .lines()
+            .find(|l| l.contains("\"THEME\""))
+            .unwrap_or_else(|| panic!("no THEME line: {stderr}"));
+        let diag: Value = serde_json::from_str(line).unwrap();
+        diag["diagnostic"]["message"].as_str().unwrap().to_owned()
+    };
+    let plain = theme_line(&["session", "get", "--json", "--verbose"], &[]);
+    assert!(plain.starts_with("theme steelbore "), "{plain}");
+    let lifted = theme_line(
+        &["session", "get", "--json", "--verbose", "--accessible"],
+        &[],
+    );
+    assert!(
+        lifted.starts_with("theme steelbore-high-contrast "),
+        "{lifted}"
+    );
+    let chosen = theme_line(
+        &["session", "get", "--json", "--verbose"],
+        &[("SPACECRAFT_THEME", "tokyonight")],
+    );
+    assert!(
+        chosen.contains("base tokyonight from SPACECRAFT_THEME"),
+        "{chosen}"
+    );
+    let mono = theme_line(
+        &["session", "get", "--json", "--verbose"],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(mono.starts_with("theme steelbore-mono "), "{mono}");
 }
