@@ -4,3 +4,7 @@
 .direnv/
 # Standard §15.5: the agent work log stays local.
 .agent-log.jsonl
+# Planning documents live in the Spacecraft-Software/Docs repository.
+/PRD.md
+/PLAN.md
+/TODO.md

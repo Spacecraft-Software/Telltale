@@ -20,7 +20,7 @@ answers, so checking can never start an on-demand XWayland.
 
 > **Status: pre-release.** The detection core (`telltale-core`) works; the
 > `telltale` command, tray icon and bar module are not written yet. See
-> [`PRD.md`](PRD.md) for the plan and [`CHANGELOG.md`](CHANGELOG.md) for
+> the [PRD](https://github.com/Spacecraft-Software/Docs/blob/main/telltale/prd/PRD.md) (kept in the Docs repository) for the plan and [`CHANGELOG.md`](CHANGELOG.md) for
 > progress.
 
 Targets: Niri, Margo, LeftWM, COSMIC, GNOME and KDE Plasma.

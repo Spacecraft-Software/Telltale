@@ -10,7 +10,10 @@ Telltale shows which display protocol the current graphical session runs on:
 `wayland`, `wayland_xwayland`, `x11` or `unknown`. It is a Spacecraft Software
 project under The Steelbore Standard v2.14, **assurance category C**.
 
-- **Requirements:** [`PRD.md`](PRD.md), section 12. Every requirement has a
+- **Requirements:** the PRD, section 12. It is kept out of this repository:
+  the tracked copy lives in the Docs repo ([`telltale/prd/PRD.md`](https://github.com/Spacecraft-Software/Docs/blob/main/telltale/prd/PRD.md));
+  a working copy may sit at `./PRD.md`, which is gitignored along with
+  `PLAN.md` and `TODO.md`. Never commit them here. Every requirement has a
   permanent `TLT-SRS-NNN` identifier; cite it in tests (`// TLT-SRS-020`) and
   commit messages. Never renumber or reuse an identifier.
 - **Milestones:** M0 foundation, M1 detection core, M2 CLI, M3 tray, M4 bar
@@ -64,7 +67,7 @@ cargo run -p telltale-core --example detect
 
 ## Progress reporting
 
-Report progress as the Standard §17.1 block read off `PRD.md`: one row per
+Report progress as the Standard §17.1 block read off the PRD: one row per
 milestone `M0`–`M8`, then `MVP` (Telltale v0.1) and `PRD`. A requirement
 counts as done only when its checkbox is ticked, which happens when it is
 verified.
