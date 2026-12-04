@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Telltale.SpacecraftSoftware.org/schema/session-get.v1.json",
+  "title": "telltale session get --json",
+  "type": "object",
+  "required": [
+    "metadata",
+    "data"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": [
+        "tool",
+        "version",
+        "command",
+        "timestamp",
+        "schema_version"
+      ],
+      "properties": {
+        "tool": {
+          "const": "telltale"
+        },
+        "version": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "schema_version": {
+          "const": "1"
+        },
+        "tool_agent": {
+          "type": "string"
+        },
+        "maintainer": {
+          "type": "string"
+        },
+        "website": {
+          "type": "string"
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "decided_by",
+        "conflict",
+        "desktop",
+        "sources"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "wayland",
+            "wayland_xwayland",
+            "x11",
+            "unknown"
+          ],
+          "description": "The session's display protocol"
+        },
+        "decided_by": {
+          "type": "string",
+          "enum": [
+            "wayland_socket",
+            "x_server",
+            "no_display"
+          ],
+          "description": "The probe that decided the state"
+        },
+        "conflict": {
+          "type": "boolean",
+          "description": "True when logind or XDG_SESSION_TYPE claims a session type that disagrees with the state"
+        },
+        "desktop": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,32}$",
+          "description": "Informational desktop slug such as niri, gnome or kde; `unknown` when none is known"
+        },
+        "wayland_display": {
+          "type": "string",
+          "description": "The WAYLAND_DISPLAY value, when set"
+        },
+        "x_display": {
+          "type": "string",
+          "description": "The DISPLAY value, when set"
+        },
+        "sources": {
+          "type": "array",
+          "description": "Every consulted source, probes first",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "value"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "enum": [
+                  "wayland_socket",
+                  "x_socket",
+                  "x_server",
+                  "logind_type",
+                  "xdg_session_type"
+                ]
+              },
+              "value": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "disagrees": {
+                "type": "boolean",
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

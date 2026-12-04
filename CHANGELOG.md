@@ -7,6 +7,14 @@ The project follows semantic versioning once v0.1.0 is released.
 
 ### Added
 
+- `telltale` command (CLI Standard v1.1.0): `session get`, `schema` (JSON
+  Schema 2020-12, with `--provider anthropic|openai|gemini|mcp`) and
+  `describe`. Every global flag; output-mode cascade with presence-based
+  `AI_AGENT` detection; `json`, `jsonl`, `yaml` and `csv` formats; the
+  `metadata` + `data` envelope; structured errors with runnable hints;
+  control-character rejection; `--fields`. The `session get` contract is
+  committed as `schema/session-get.v1.json`.
+- `SKILL.md` describing the command surface for agents.
 - `telltale-core`: session detection. Probes the Wayland socket with a
   `wl_display.sync` round trip, checks the local X socket, and asks the X
   server for the `XWAYLAND` extension only when no Wayland socket answers.

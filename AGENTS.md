@@ -26,16 +26,20 @@ project under The Steelbore Standard v2.14, **assurance category C**.
 |------|----------|
 | `crates/telltale-core` | Probes, the pure classifier, corroboration, desktop slug. All I/O goes through the `Probes` trait. |
 | `crates/telltale-core/tests` | Detection tests against fake probes. |
-| `scripts/` | POSIX `sh` helpers used by CI. |
+| `crates/telltale` | The binary: CLI Standard surface (`session get`, `schema`, `describe`). `schema.rs` is the single source of the JSON contract. |
+| `crates/telltale/tests` | End-to-end CLI tests, and syscall traces (need `strace`; set `STRACE=` to a path if it is not on `PATH`). |
+| `schema/session-get.v1.json` | Committed contract, generated from `schema.rs`; refresh with `TELLTALE_BLESS=1 cargo test -p telltale committed_schema`. |
+| `scripts/` | POSIX `sh` helpers used by CI (`check-text.sh`, `cross-shell.sh`). |
 
-Planned: `crates/telltale` (binary: CLI, tray, bar module), `crates/telltale-cosmic`,
+Planned: tray and bar module in `crates/telltale`, `crates/telltale-cosmic`,
 `gnome-extension/`, `doc/telltale.texi`, `packaging/`.
 
 ## Commands
 
 ```nushell
 cargo fmt --all; cargo clippy --workspace --all-targets --all-features --locked -- -D warnings; cargo test --workspace --locked
-cargo run -p telltale-core --example detect
+cargo run -p telltale -- session get --json
+sh scripts/cross-shell.sh target/debug/telltale
 ```
 
 ## Invariants — never break these

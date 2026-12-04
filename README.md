@@ -18,21 +18,25 @@ variables. It then cross-checks the answer against logind and
 confident wrong icon. It never contacts an X server while a Wayland socket
 answers, so checking can never start an on-demand XWayland.
 
-> **Status: pre-release.** The detection core (`telltale-core`) works; the
-> `telltale` command, tray icon and bar module are not written yet. See
+> **Status: pre-release.** Detection and the `telltale` command work; the
+> tray icon and bar module are not written yet. See
 > the [PRD](https://github.com/Spacecraft-Software/Docs/blob/main/telltale/prd/PRD.md) (kept in the Docs repository) for the plan and [`CHANGELOG.md`](CHANGELOG.md) for
 > progress.
 
 Targets: Niri, Margo, LeftWM, COSMIC, GNOME and KDE Plasma.
 
-## Trying the detection core
+## Usage
 
 ```nushell
-cargo run -p telltale-core --example detect
+cargo run -p telltale -- session get
+cargo run -p telltale -- session get --json
+cargo run -p telltale -- describe --json
 ```
 
-This prints the detection for your session as JSON, including every source
-Telltale consulted.
+`session get` prints the state and every source Telltale consulted. On a
+terminal it prints `field: value` lines; piped, or under `AI_AGENT`, it
+prints one JSON document. `telltale schema` describes every command as JSON
+Schema.
 
 ## Project posture
 
