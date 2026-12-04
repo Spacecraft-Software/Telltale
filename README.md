@@ -1,0 +1,80 @@
+# Telltale
+
+A *telltale* is the cockpit lamp that reports a system's state at a glance.
+Telltale is a small, memory-safe indicator for Steelbore OS desktops and
+window managers that shows **which display protocol the current graphical
+session runs on**:
+
+| State | Meaning |
+|-------|---------|
+| `wayland` | Wayland session, no X11 compatibility server available |
+| `wayland_xwayland` | Wayland session with an XWayland display available |
+| `x11` | X11 (Xorg) session |
+| `unknown` | No display server could be identified |
+
+Telltale checks what is actually reachable instead of trusting environment
+variables. It then cross-checks the answer against logind and
+`XDG_SESSION_TYPE`. When they disagree, it says so instead of showing a
+confident wrong icon. It never contacts an X server while a Wayland socket
+answers, so checking can never start an on-demand XWayland.
+
+> **Status: pre-release.** The detection core (`telltale-core`) works; the
+> `telltale` command, tray icon and bar module are not written yet. See
+> [`PRD.md`](PRD.md) for the plan and [`CHANGELOG.md`](CHANGELOG.md) for
+> progress.
+
+Targets: Niri, Margo, LeftWM, COSMIC, GNOME and KDE Plasma.
+
+## Trying the detection core
+
+```nushell
+cargo run -p telltale-core --example detect
+```
+
+This prints the detection for your session as JSON, including every source
+Telltale consulted.
+
+## Project posture
+
+Telltale is a personal hobby project (Standard §5.1). It is offered in the
+hope it is useful, without warranty, support commitment or roadmap promise.
+Issues and pull requests are welcome; whether and when they are acted on is
+at the maintainer's discretion. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and
+[`SECURITY.md`](SECURITY.md).
+
+**Component systems (§13).** Each graphical deliverable declares one:
+
+| Deliverable | Component system |
+|-------------|------------------|
+| Core tray indicator (`telltale tray run`) | None of its own: the host shell renders the StatusNotifierItem and its menu |
+| COSMIC applet (v0.2) | COSMIC platform guidelines (libcosmic) |
+| GNOME extension (v0.2) | GNOME HIG |
+
+**Assurance category (§19): C — Standard.** A failure shows a wrong or
+missing indicator for the current session, and re-running fixes it. Silent
+wrongness is addressed by design: any disagreement between the probes and
+the session's own claims is surfaced as `conflict`.
+
+## Compliance
+
+Conforms to The Steelbore Standard v2.14 — Category C, tailored (§3.3 PQC,
+§10; see the register below).
+
+| Clause | Status | Justification | Date |
+|--------|--------|---------------|------|
+| §3.3 PQC readiness | not-applicable | Telltale contains no cryptography and opens no network sockets | 2026-12-03 |
+| §3.3 Sandboxing | not-applicable | No network-facing component | 2026-12-03 |
+| §10 Key bindings (core) | not-applicable | The core binary binds no keys; the tray menu is rendered and navigated by the host shell | 2026-12-03 |
+| §10 Key bindings (v0.2 applet and extension) | not-applicable | Neither binds application-specific keys; only toolkit-default focus navigation applies | 2026-12-03 |
+| §13 Component system (core) | tailored | No widgets are drawn; the host renders the tray item and menu | 2026-12-03 |
+
+## License
+
+Telltale is free software under the GNU General Public License, version 3 or
+later ([`LICENSE`](LICENSE)). Documentation is CC-BY-SA-4.0. Prior art is
+credited in [`CREDITS.md`](CREDITS.md).
+
+---
+
+Maintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+— <https://Telltale.SpacecraftSoftware.org/>

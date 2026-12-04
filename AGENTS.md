@@ -1,0 +1,70 @@
+# AGENTS.md — Telltale
+
+Context for coding agents working in this repository. Keep it current; it is
+the single source of project knowledge for agents (`CLAUDE.md` only imports
+it).
+
+## What this is
+
+Telltale shows which display protocol the current graphical session runs on:
+`wayland`, `wayland_xwayland`, `x11` or `unknown`. It is a Spacecraft Software
+project under The Steelbore Standard v2.14, **assurance category C**.
+
+- **Requirements:** [`PRD.md`](PRD.md), section 12. Every requirement has a
+  permanent `TLT-SRS-NNN` identifier; cite it in tests (`// TLT-SRS-020`) and
+  commit messages. Never renumber or reuse an identifier.
+- **Milestones:** M0 foundation, M1 detection core, M2 CLI, M3 tray, M4 bar
+  module, M5 packaging and v0.1 release (MVP = M0–M5), M6 COSMIC applet,
+  M7 GNOME extension, M8 focused-window indicator.
+
+## Layout
+
+| Path | Contents |
+|------|----------|
+| `crates/telltale-core` | Probes, the pure classifier, corroboration, desktop slug. All I/O goes through the `Probes` trait. |
+| `crates/telltale-core/tests` | Detection tests against fake probes. |
+| `scripts/` | POSIX `sh` helpers used by CI. |
+
+Planned: `crates/telltale` (binary: CLI, tray, bar module), `crates/telltale-cosmic`,
+`gnome-extension/`, `doc/telltale.texi`, `packaging/`.
+
+## Commands
+
+```nushell
+cargo fmt --all; cargo clippy --workspace --all-targets --all-features --locked -- -D warnings; cargo test --workspace --locked
+cargo run -p telltale-core --example detect
+```
+
+## Invariants — never break these
+
+1. **Never connect to an X server while a Wayland socket is reachable**
+   (TLT-SRS-026). On-demand XWayland would start just because we looked.
+2. **Never contact a remote `DISPLAY`.** Only `:N`, `:N.S`, `unix:N`,
+   `unix:N.S` are local (TLT-SRS-035). The binary opens `AF_UNIX` sockets
+   only (TLT-SRS-074).
+3. **Probes decide; claims only corroborate.** logind and
+   `XDG_SESSION_TYPE` can set `conflict`, never the state (TLT-SRS-029).
+4. **Detection never fails or panics.** A failing source is recorded as
+   unavailable with its error text (TLT-SRS-031, TLT-SRS-032).
+5. **No display-server connection is held** after classification
+   (TLT-SRS-073), except by the optional XEmbed backend in the `x11` state.
+
+## Code rules
+
+- Rust, edition 2024. Load the Microsoft Pragmatic Rust Guidelines before
+  editing any `.rs` file. `unsafe` is forbidden; `unwrap`/`expect` are denied
+  outside tests (a proven invariant may use a reasoned `#[expect]`).
+- Every source file starts with the two-line SPDX header; other files are
+  covered by `REUSE.toml`.
+- Colors: never write a hex literal; values come from the vendored
+  `steelbore.toml` (TLT-SRS-079).
+- Timestamps: UTC ISO 8601 with `Z`, via `jiff` (TLT-SRS-056).
+- No network access, no telemetry, no file writes (TLT-SRS-074, TLT-SRS-075).
+- Shell snippets in docs and CI are POSIX `sh` or Nushell; no Bashisms.
+
+## Progress reporting
+
+Report progress as the Standard §17.1 block read off `PRD.md`: one row per
+milestone `M0`–`M8`, then `MVP` (Telltale v0.1) and `PRD`. A requirement
+counts as done only when its checkbox is ticked, which happens when it is
+verified.

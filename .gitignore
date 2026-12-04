@@ -1,0 +1,6 @@
+/target
+/result
+/result-*
+.direnv/
+# Standard §15.5: the agent work log stays local.
+.agent-log.jsonl

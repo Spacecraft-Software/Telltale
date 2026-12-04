@@ -1,0 +1,14 @@
+version = 1
+
+[[annotations]]
+path = ["*.md", "NOTICE", "Cargo.lock", ".gitattributes", ".editorconfig", ".gitignore", "REUSE.toml", ".github/**"]
+SPDX-FileCopyrightText = "2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The PRD is documentation and carries its own CC-BY-SA-4.0 header; this
+# entry only overrides the blanket "*.md" annotation above.
+[[annotations]]
+path = "PRD.md"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Mohamed Hammad & Spacecraft Software"
+SPDX-License-Identifier = "CC-BY-SA-4.0"

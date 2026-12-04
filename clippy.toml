@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# TLT-SRS-010 denies `unwrap` and `expect` in production code only.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+
+# Product names used in prose, not code identifiers.
+doc-valid-idents = ["XWayland", "Xwayland", "Xorg", "X.Org", ".."]
