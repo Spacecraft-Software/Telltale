@@ -582,3 +582,44 @@ fn tray_uses_only_local_sockets_and_writes_no_file() {
         .collect();
     assert!(writes.is_empty(), "file writes:\n{}", writes.join("\n"));
 }
+
+/// Voluntary context switches of every thread of `pid`.
+fn voluntary_switches(pid: u32) -> u64 {
+    std::fs::read_dir(format!("/proc/{pid}/task"))
+        .unwrap()
+        .flatten()
+        .filter_map(|task| std::fs::read_to_string(task.path().join("status")).ok())
+        .filter_map(|status| {
+            status
+                .lines()
+                .find_map(|l| l.strip_prefix("voluntary_ctxt_switches:"))
+                .and_then(|v| v.trim().parse::<u64>().ok())
+        })
+        .sum()
+}
+
+// TLT-SRS-071 (regression guard): the idle daemon does not wake up. The
+// 600 s budget is measured on the reference machine; this 10 s window
+// catches any periodic timer, such as the `blocking` 1.7.0 pool thread
+// that woke every 500 ms (smol-rs/blocking#83).
+#[test]
+fn idle_tray_does_not_wake_up() {
+    let bus = bus_or_skip!();
+    let (_watcher_connection, watcher) = start_watcher(&bus);
+    let mut tray = spawn_tray(&bus, &[], &[]);
+    wait_until(Duration::from_secs(5), || {
+        !watcher.items.lock().unwrap().is_empty()
+    })
+    .unwrap();
+    // Let start-up work (and any short-lived pool thread) finish.
+    thread::sleep(Duration::from_secs(2));
+    let before = voluntary_switches(tray.id());
+    thread::sleep(Duration::from_secs(10));
+    let woke = voluntary_switches(tray.id()).saturating_sub(before);
+    signal(&tray, "-TERM");
+    let _ = wait_exit(&mut tray, Duration::from_secs(2));
+    assert!(
+        woke <= 1,
+        "{woke} voluntary context switches in 10 s of idling"
+    );
+}

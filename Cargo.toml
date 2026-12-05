@@ -32,6 +32,10 @@ tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "
 toml = { version = "1.1.8", default-features = false, features = ["parse", "serde", "std"] }
 x11rb = { version = "0.14.0", default-features = false }
 x11rb-protocol = { version = "0.14.0", default-features = false, features = ["std"] }
+# Cargo.lock pins the transitive `blocking` crate to 1.6.2: 1.7.0's idle
+# pool thread wakes every 500 ms forever (smol-rs/blocking#83), which breaks
+# the idle-wakeup budget (TLT-SRS-071). The `idle_tray_does_not_wake_up`
+# test fails if an update brings it back.
 zbus = { version = "5.19.0", default-features = false, features = ["blocking-api", "async-io"] }
 
 # Test-only.
