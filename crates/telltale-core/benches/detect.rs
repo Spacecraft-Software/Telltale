@@ -13,7 +13,7 @@ use telltale_core::{ProbeOutcome, SystemProbes, XServer, classify, detect};
 
 fn benches(c: &mut Criterion) {
     c.bench_function("detect (live session)", |b| {
-        b.iter(|| detect(black_box(&SystemProbes::new())))
+        b.iter(|| detect(black_box(&SystemProbes::new())));
     });
     let outcome = ProbeOutcome {
         wayland_reachable: true,
@@ -21,7 +21,7 @@ fn benches(c: &mut Criterion) {
         x_server: XServer::NotProbed,
     };
     c.bench_function("classify (pure)", |b| {
-        b.iter(|| classify(black_box(outcome)))
+        b.iter(|| classify(black_box(outcome)));
     });
 }
 
