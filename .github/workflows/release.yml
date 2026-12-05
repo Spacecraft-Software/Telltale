@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# On a pushed v* tag: checks the release gate, builds the release tarball
+# and a CycloneDX SBOM from the locked inputs (TLT-SRS-107), writes
+# SHA256SUMS, and creates a DRAFT GitHub release with those assets for the
+# maintainer to review and publish. Actions are pinned to commit SHAs.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: tarball, SBOM, draft release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: "1.97.1"
+      - name: Version matches the tag
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          grep -q "^version = \"$version\"$" Cargo.toml
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      # Every v0.1 requirement verified, with evidence (TLT-SRS-013).
+      - name: Release gate
+        run: sh scripts/traceability.sh --release > traceability.tsv
+      - name: Tarball
+        run: |
+          mkdir -p dist
+          git archive --format=tar --prefix="telltale-$VERSION/" "$GITHUB_REF_NAME" | gzip -n -9 > "dist/telltale-$VERSION.tar.gz"
+      - name: SBOM (CycloneDX)
+        run: |
+          cargo install cargo-cyclonedx --version 0.5.10 --locked
+          cargo cyclonedx --format json --spec-version 1.5 --override-filename "telltale-$VERSION.cdx"
+          mv "crates/telltale/telltale-$VERSION.cdx.json" dist/
+      - name: Checksums
+        run: |
+          cp traceability.tsv "dist/telltale-$VERSION-traceability.tsv"
+          (cd dist && sha256sum ./* > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag \
+            --title "Telltale $VERSION" \
+            --notes "See CHANGELOG.md for what changed. Verify downloads against SHA256SUMS; the SBOM lists every locked dependency."

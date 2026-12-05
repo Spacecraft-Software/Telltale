@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Arch Linux package for Telltale (TLT-SRS-100). From this directory:
+#   makepkg -si
+# Builds the release tarball, checked against sha256sums (set by
+# scripts/release-tarball.sh at each release).
+# Maintainer: Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+
+pkgname=telltale
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Shows whether the session is Wayland, Wayland with XWayland, or X11'
+arch=('x86_64' 'aarch64')
+url='https://Telltale.SpacecraftSoftware.org/'
+license=('GPL-3.0-or-later')
+depends=('gcc-libs' 'glibc')
+makedepends=('cargo' 'texinfo')
+install=telltale.install
+source=("$pkgname-$pkgver.tar.gz::https://github.com/Spacecraft-Software/Telltale/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
+
+prepare() {
+  cd "$srcdir/$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+}
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR="$srcdir/target"
+  cargo build --frozen --release -p telltale
+  # Icons are rendered by a build-only example (TLT-SRS-106).
+  cargo run --frozen -p telltale-theme --example export_hicolor -- "$srcdir/hicolor"
+  sh scripts/build-manual.sh info
+}
+
+check() {
+  cd "$srcdir/$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR="$srcdir/target"
+  # Tests needing a session bus, strace or a display run in CI.
+  cargo test --frozen -p telltale-core -p telltale-theme
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  install -Dm755 "$srcdir/target/release/telltale" "$pkgdir/usr/bin/telltale"
+  # Autostart entry, systemd user unit, icons, Info manual, docs, licence
+  # (TLT-SRS-103, -105, -106, -113).
+  DESTDIR="$pkgdir" PREFIX=/usr BINDIR=/usr/bin sh scripts/install-data.sh "$srcdir/hicolor"
+}

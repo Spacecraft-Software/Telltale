@@ -16,6 +16,10 @@ trap 'rm -f "$log"' EXIT
 
 strict() { # command...
     if ! "$@" 2>"$log"; then cat "$log" >&2; exit 1; fi
+    # Build sandboxes (Nix, Guix) have no locales; makeinfo then says so
+    # once. That is about the build host, not the document.
+    grep -v -x 'Cannot find a locale compatible with document strings translations' "$log" > "$log.kept" || true
+    mv "$log.kept" "$log"
     if [ -s "$log" ]; then
         echo "[ERROR] $1 printed warnings:" >&2
         cat "$log" >&2

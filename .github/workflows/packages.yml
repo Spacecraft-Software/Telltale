@@ -1,0 +1,101 @@
+# SPDX-FileCopyrightText: 2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# TLT-SRS-101: builds a tarball of the commit exactly as a release would,
+# points each package definition at it, then builds, installs, runs once and
+# uninstalls the package in a clean environment. Run before every release
+# tag, and whenever packaging changes. Actions are pinned to commit SHAs.
+
+name: Packages
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "scripts/install-data.sh"
+      - "scripts/build-manual.sh"
+      - "data/**"
+      - ".github/workflows/packages.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  arch:
+    name: Arch (PKGBUILD)
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed base-devel cargo texinfo git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tarball and hash
+        run: |
+          git config --global --add safe.directory "$PWD"
+          mkdir -p /build
+          git archive --format=tar --prefix=telltale-0.1.0/ HEAD | gzip -n -9 > /build/telltale-0.1.0.tar.gz
+          hash=$(sha256sum /build/telltale-0.1.0.tar.gz | cut -d' ' -f1)
+          sed "s|^sha256sums=.*|sha256sums=('$hash')|" packaging/PKGBUILD > /build/PKGBUILD
+          cp packaging/telltale.install /build/
+      - name: Build as an unprivileged user
+        run: |
+          useradd -m builder
+          chown -R builder /build
+          su builder -c 'cd /build && makepkg --noconfirm'
+      - name: Install, run once, uninstall
+        run: |
+          pacman -U --noconfirm /build/telltale-0.1.0-1-*.pkg.tar.zst
+          telltale --version --json
+          telltale session get --json
+          pacman -Ql telltale | grep -E 'bin/telltale$|autostart/telltale-tray.desktop$|systemd/user/telltale-tray.service$|info/telltale.info|hicolor/48x48/status/telltale-x11.png$'
+          grep -q Telltale /usr/share/info/dir
+          pacman -R --noconfirm telltale
+          ! command -v telltale
+
+  nix:
+    name: Nix (default.nix)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Build from the release-style tarball
+        run: |
+          git archive --format=tar --prefix=telltale-0.1.0/ HEAD | gzip -n -9 > "$RUNNER_TEMP/telltale-0.1.0.tar.gz"
+          nix-build --no-out-link -E "(import (builtins.getFlake \"$PWD\").inputs.nixpkgs { }).callPackage ./packaging/default.nix { localSrc = $RUNNER_TEMP/telltale-0.1.0.tar.gz; }" > "$RUNNER_TEMP/out"
+      - name: Install, run once, uninstall
+        run: |
+          nix profile install "$(cat "$RUNNER_TEMP/out")"
+          telltale --version --json
+          telltale session get --json
+          ls ~/.nix-profile/etc/xdg/autostart/telltale-tray.desktop ~/.nix-profile/lib/systemd/user/telltale-tray.service ~/.nix-profile/share/info/telltale.info ~/.nix-profile/share/icons/hicolor/48x48/status/telltale-x11.png
+          nix profile remove telltale
+          ! command -v telltale
+
+  guix:
+    name: Guix (guix.scm)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: PromyLOPh/guix-install-action@40615e98e5c16a451aec10fe01c214ed07cbaa77 # v1.6
+      - name: Build from the release-style tarball
+        run: |
+          git archive --format=tar --prefix=telltale-0.1.0/ HEAD | gzip -n -9 > "$RUNNER_TEMP/telltale-0.1.0.tar.gz"
+          guix build --with-source="telltale=$RUNNER_TEMP/telltale-0.1.0.tar.gz" -f packaging/guix.scm
+      - name: Install, run once, uninstall
+        run: |
+          guix package --with-source="telltale=$RUNNER_TEMP/telltale-0.1.0.tar.gz" -f packaging/guix.scm
+          GUIX_PROFILE="$HOME/.guix-profile"; . "$GUIX_PROFILE/etc/profile"
+          telltale --version --json
+          telltale session get --json
+          ls "$GUIX_PROFILE/etc/xdg/autostart/telltale-tray.desktop" "$GUIX_PROFILE/lib/systemd/user/telltale-tray.service" "$GUIX_PROFILE/share/info/telltale.info"
+          guix package -r telltale
+          hash -r
+          ! command -v telltale

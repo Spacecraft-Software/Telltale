@@ -1,7 +1,7 @@
 version = 1
 
 [[annotations]]
-path = ["*.md", "NOTICE", "Cargo.lock", ".gitattributes", ".editorconfig", ".gitignore", "REUSE.toml", ".github/**", "schema/**", "data/**"]
+path = ["*.md", "NOTICE", "Cargo.lock", "flake.lock", ".gitattributes", ".editorconfig", ".gitignore", "REUSE.toml", ".github/**", "schema/**", "data/**"]
 SPDX-FileCopyrightText = "2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 

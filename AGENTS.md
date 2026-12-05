@@ -40,7 +40,11 @@ TLT-SRS-033.
 
 | `doc/telltale.texi` | The manual (Texinfo, CC-BY-SA-4.0). `doc/requirements.texi` is generated from the PRD by `scripts/gen-requirements.sh` — regenerate it after ticking the PRD, never edit it. `doc/evidence.txt` records inspection and measurement evidence for `scripts/traceability.sh`. Build with `sh scripts/build-manual.sh info html pdf` (zero warnings required). |
 
-Planned: `crates/telltale-cosmic`, `gnome-extension/`, `packaging/`.
+| `packaging/` | `guix.scm`, `default.nix`, `PKGBUILD` (+ `telltale.install`). All build the release tarball by hash; `scripts/release-tarball.sh <version> [ref] --apply` writes the hashes. After any `Cargo.lock` change run `python3 -I scripts/guix-crates.py` (CI-equivalent check: `--check`). |
+| `flake.nix` | Builds the working tree (`nix build`) and provides a dev shell (`nix develop`). |
+| `.github/workflows/` | `ci.yml` (every push), `packages.yml` (clean install from each package definition, TLT-SRS-101; run before every tag), `release.yml` (on a `v*` tag: release gate, tarball, SBOM, draft release). |
+
+Planned: `crates/telltale-cosmic`, `gnome-extension/`.
 
 ## Commands
 
