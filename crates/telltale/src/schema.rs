@@ -160,6 +160,7 @@ pub fn commands() -> Vec<Value> {
     vec![
         session_get_command(),
         tray_run_command(),
+        bar_watch_command(),
         schema_command(),
         describe_command(),
     ]
@@ -230,6 +231,54 @@ fn tray_run_command() -> Value {
     })
 }
 
+fn bar_watch_command() -> Value {
+    json!({
+        "$schema": DRAFT,
+        "command": "telltale bar watch",
+        "description": "Print one status-bar line now and one after each SIGHUP re-detection; no other output.",
+        "parameters": {
+            "type": "object",
+            "required": ["style"],
+            "properties": {
+                "style": {
+                    "type": "string",
+                    "enum": ["waybar", "polybar", "plain"],
+                    "description": "waybar: one JSON object per line with text, alt, tooltip and class; polybar: text with colour tags; plain: the state slug"
+                },
+                "theme": { "type": "string", "description": "Steelbore theme slug for polybar colours (Standard §11.6)" }
+            }
+        },
+        "output_schema": {
+            "description": "A stream of lines on stdout, not the metadata envelope. The waybar style emits objects of this shape.",
+            "type": "object",
+            "required": ["text", "alt", "tooltip", "class"],
+            "properties": {
+                "text": { "type": "string", "enum": ["Wayland", "Wayland+X", "X11", "Unknown"] },
+                "alt": { "type": "string", "enum": ["wayland", "wayland_xwayland", "x11", "unknown"] },
+                "tooltip": { "type": "string" },
+                "class": {
+                    "description": "The state slug, or [slug, \"conflict\"] when a corroborator disagrees",
+                    "type": ["string", "array"],
+                    "items": { "type": "string" }
+                }
+            }
+        },
+        "exit_codes": {
+            "0": "SUCCESS — SIGTERM, SIGINT, or the reader closed the pipe",
+            "1": "GENERAL_FAILURE — stdout failed for another reason",
+            "2": "USAGE_ERROR — missing or bad --style"
+        },
+        "examples": [
+            { "command": "telltale bar watch --style waybar", "description": "Feed a Waybar custom module" },
+            { "command": "telltale bar watch --style plain --json", "description": "Slug lines; errors as JSON" }
+        ],
+        "supports_json": false,
+        "supports_dry_run": false,
+        "idempotent": true,
+        "destructive": false
+    })
+}
+
 fn schema_command() -> Value {
     json!({
         "$schema": DRAFT,
@@ -238,8 +287,8 @@ fn schema_command() -> Value {
         "parameters": {
             "type": "object",
             "properties": {
-                "noun": { "type": "string", "enum": ["session", "tray", "schema", "describe"], "description": "Limit to one noun" },
-                "verb": { "type": "string", "enum": ["get", "run"], "description": "Limit to one verb of the noun" },
+                "noun": { "type": "string", "enum": ["session", "tray", "bar", "schema", "describe"], "description": "Limit to one noun" },
+                "verb": { "type": "string", "enum": ["get", "run", "watch"], "description": "Limit to one verb of the noun" },
                 "provider": {
                     "type": "string",
                     "enum": ["anthropic", "openai", "gemini", "mcp"],
@@ -391,7 +440,8 @@ mod tests {
 
     #[test]
     fn selection() {
-        assert_eq!(select(None, None).map(|v| v.len()), Some(4));
+        assert_eq!(select(None, None).map(|v| v.len()), Some(5));
+        assert_eq!(select(Some("bar"), Some("watch")).map(|v| v.len()), Some(1));
         assert_eq!(select(Some("tray"), Some("run")).map(|v| v.len()), Some(1));
         assert_eq!(select(Some("session"), None).map(|v| v.len()), Some(1));
         assert_eq!(

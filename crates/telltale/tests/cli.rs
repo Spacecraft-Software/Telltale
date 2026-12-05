@@ -188,7 +188,7 @@ fn fields_restrict_the_data_object() {
 fn schema_is_draft_2020_12_and_documents_exit_codes() {
     let doc = json_stdout(&["schema"]);
     assert!(jsonschema::draft202012::meta::is_valid(&doc));
-    assert_eq!(doc["commands"].as_array().unwrap().len(), 4);
+    assert_eq!(doc["commands"].as_array().unwrap().len(), 5);
     for code in ["0", "1", "2", "3", "5", "6", "7"] {
         assert!(doc["exit_codes"].get(code).is_some(), "exit code {code}");
     }

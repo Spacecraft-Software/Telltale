@@ -355,7 +355,7 @@ pub const fn state_words(state: SessionState) -> &'static str {
     }
 }
 
-const fn decided_words(decided_by: DecidedBy) -> &'static str {
+pub const fn decided_words(decided_by: DecidedBy) -> &'static str {
     match decided_by {
         DecidedBy::WaylandSocket => "the Wayland socket",
         DecidedBy::XServer => "the X server",

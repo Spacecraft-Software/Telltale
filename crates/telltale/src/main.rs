@@ -8,6 +8,7 @@
 //! the shared global flags, the output-mode cascade, the `metadata` + `data`
 //! envelope, and structured errors on stderr.
 
+mod bar;
 mod cli;
 mod commands;
 mod diag;
@@ -25,7 +26,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use clap::error::ErrorKind;
 
-use crate::cli::{Cli, Command, SessionVerb, TrayVerb};
+use crate::cli::{BarVerb, Cli, Command, SessionVerb, TrayVerb};
 use crate::diag::{AppError, Diagnostic, Severity, exit};
 use crate::profile::{Env, Profile};
 
@@ -116,9 +117,12 @@ fn run(
         .reason(reason)
         .emit(&profile);
     }
-    let is_tray = matches!(cli.command, Some(Command::Tray { .. }));
-    if !is_tray {
-        // The tray resolves its own theme, with the desktop portal consulted.
+    let renders_graphics = matches!(
+        cli.command,
+        Some(Command::Tray { .. } | Command::Bar { .. })
+    );
+    if !renders_graphics {
+        // The tray and bar resolve their own theme, with the desktop portal consulted.
         let resolved =
             theme::resolve_theme(&profile, cli.global.theme.as_deref(), &config, env, None);
         tray::report_theme(&profile, &resolved, command);
@@ -159,6 +163,19 @@ fn dispatch(
                     theme_flag: cli.global.theme.clone(),
                 };
                 tray::run(profile, env, config, &options, command).map(|()| String::new())
+            }
+            Some(Command::Bar {
+                verb: BarVerb::Watch { style },
+            }) => {
+                let resolved = theme::resolve_theme(
+                    profile,
+                    cli.global.theme.as_deref(),
+                    config,
+                    env,
+                    Some(theme::read_portal()),
+                );
+                tray::report_theme(profile, &resolved, command);
+                bar::watch(*style, &resolved, command).map(|()| String::new())
             }
             Some(Command::Schema {
                 noun,
@@ -241,10 +258,24 @@ fn invocation(args: &[String]) -> String {
 /// The first line of a clap error, without its `error: ` prefix.
 fn clap_message(error: &clap::Error) -> String {
     let rendered = error.render().to_string();
-    rendered.lines().find(|l| !l.trim().is_empty()).map_or_else(
-        || "invalid arguments".to_owned(),
-        |l| l.trim_start_matches("error: ").trim().to_owned(),
-    )
+    let mut lines = rendered.lines().map(str::trim).filter(|l| {
+        !l.is_empty() && !l.starts_with("Usage:") && !l.starts_with("For more information")
+    });
+    let Some(first) = lines.next() else {
+        return "invalid arguments".to_owned();
+    };
+    let first = first.trim_start_matches("error: ");
+    // "the following required arguments were not provided:" lists them on
+    // the next lines; keep the message one line by joining them.
+    if first.ends_with(':') {
+        let rest: Vec<&str> = lines
+            .take_while(|l| l.starts_with("--") || l.starts_with('<'))
+            .collect();
+        if !rest.is_empty() {
+            return format!("{first} {}", rest.join(", "));
+        }
+    }
+    first.to_owned()
 }
 
 /// A runnable `--help` hint for the command the user was typing.
@@ -254,6 +285,8 @@ fn help_hint(args: &[String]) -> String {
         "telltale session get --help".to_owned()
     } else if has("schema") {
         "telltale schema --help".to_owned()
+    } else if has("bar") {
+        "telltale bar watch --help".to_owned()
     } else if has("tray") {
         "telltale tray run --help".to_owned()
     } else if has("describe") {

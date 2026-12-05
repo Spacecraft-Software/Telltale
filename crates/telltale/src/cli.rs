@@ -41,6 +41,15 @@ Examples:
 Project: https://Telltale.SpacecraftSoftware.org/
 Maintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>";
 
+const BAR_WATCH_EXAMPLES: &str = "\
+Examples:
+  telltale bar watch --style waybar
+  telltale bar watch --style polybar
+  telltale bar watch --style plain --json
+
+Project: https://Telltale.SpacecraftSoftware.org/
+Maintained by Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>";
+
 const DESCRIBE_EXAMPLES: &str = "\
 Examples:
   telltale describe
@@ -161,6 +170,11 @@ pub enum Command {
         #[command(subcommand)]
         verb: TrayVerb,
     },
+    /// Status-bar output
+    Bar {
+        #[command(subcommand)]
+        verb: BarVerb,
+    },
     /// Print the JSON Schema of every command, or of one command
     #[command(after_help = SCHEMA_EXAMPLES)]
     Schema {
@@ -198,6 +212,29 @@ pub enum TrayVerb {
         #[arg(long, value_name = "SECONDS", value_parser = clap::value_parser!(u32).range(1..=86_400))]
         host_timeout: Option<u32>,
     },
+}
+
+/// Verbs of the `bar` noun.
+#[derive(Debug, Subcommand)]
+pub enum BarVerb {
+    /// Print one line now and one after each re-detection (send SIGHUP)
+    #[command(after_help = BAR_WATCH_EXAMPLES)]
+    Watch {
+        /// Line protocol of the target bar
+        #[arg(long, value_enum, value_name = "STYLE")]
+        style: BarStyle,
+    },
+}
+
+/// `bar watch --style` values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum BarStyle {
+    /// One JSON object per line for a Waybar custom module (also ironbar)
+    Waybar,
+    /// Text with Polybar colour tags from the resolved theme
+    Polybar,
+    /// The state slug alone
+    Plain,
 }
 
 /// `--icon-style` values (TLT-SRS-080).

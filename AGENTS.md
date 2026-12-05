@@ -27,12 +27,12 @@ project under The Steelbore Standard v2.14, **assurance category C**.
 | `crates/telltale-core` | Probes, the pure classifier, corroboration, desktop slug. All I/O goes through the `Probes` trait. |
 | `crates/telltale-core/tests` | Detection tests against fake probes. |
 | `crates/telltale-theme` | Steelbore theme resolution (§11.6, pure function) and state-icon rendering (`tiny-skia`). `assets/steelbore.toml` is vendored verbatim from the `steelbore-color-palette` skill; `build.rs` compiles it. Never edit the TOML by hand; re-copy it. |
-| `crates/telltale` | The binary: `session get`, `tray run`, `schema`, `describe`. `schema.rs` is the single source of the JSON contract; `tray.rs` is the SNI daemon (`ksni`). |
+| `crates/telltale` | The binary: `session get`, `tray run`, `bar watch`, `schema`, `describe`. `schema.rs` is the single source of the JSON contract; `tray.rs` is the SNI daemon (`ksni`); `bar.rs` is the status-bar line protocol. |
 | `crates/telltale/tests` | End-to-end CLI tests, syscall traces (need `strace`; set `STRACE=` to a path if it is not on `PATH`), and tray tests on a private `dbus-daemon` with a mock StatusNotifierWatcher. `TELLTALE_REQUIRE_TOOLS=1` turns a missing-tool skip into a failure (CI sets it). |
 | `schema/session-get.v1.json` | Committed contract, generated from `schema.rs`; refresh with `TELLTALE_BLESS=1 cargo test -p telltale committed_schema`. |
 | `scripts/` | POSIX `sh` helpers used by CI (`check-text.sh`, `check-colors.sh`, `cross-shell.sh`). |
 
-Planned: bar module in `crates/telltale`, `crates/telltale-cosmic`,
+Planned: `crates/telltale-cosmic`,
 `gnome-extension/`, `doc/telltale.texi`, `packaging/`.
 
 ## Commands

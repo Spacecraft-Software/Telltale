@@ -18,8 +18,8 @@ variables. It then cross-checks the answer against logind and
 confident wrong icon. It never contacts an X server while a Wayland socket
 answers, so checking can never start an on-demand XWayland.
 
-> **Status: pre-release.** Detection, the `telltale` command and the tray
-> icon work; the bar module and packaging are not written yet. See
+> **Status: pre-release.** Detection, the `telltale` command, the tray icon
+> and the bar module work; packaging and the manual are not written yet. See
 > the [PRD](https://github.com/Spacecraft-Software/Docs/blob/main/telltale/prd/PRD.md) (kept in the Docs repository) for the plan and [`CHANGELOG.md`](CHANGELOG.md) for
 > progress.
 
@@ -46,6 +46,44 @@ icon_style = "symbolic"
 
 [theme]
 name = "tokyonight"
+```
+
+## Status bars
+
+`telltale bar watch --style waybar|polybar|plain` prints one line at start-up
+and one after each re-detection, and nothing else, so it costs nothing while
+idle. Send `SIGHUP` to re-detect (`pkill -HUP -f 'telltale bar watch'`).
+
+**Waybar** (Niri, Margo): add `"custom/telltale"` to a modules list, then:
+
+```jsonc
+"custom/telltale": {
+  "exec": "telltale bar watch --style waybar",
+  "return-type": "json",
+  "restart-interval": 5
+}
+```
+
+The CSS classes are the state slug (`wayland`, `wayland_xwayland`, `x11`,
+`unknown`) plus `conflict` when the session's own claims disagree.
+
+**ironbar:**
+
+```toml
+[[end]]
+type = "script"
+mode = "watch"
+cmd = "telltale bar watch --style plain"
+```
+
+**Polybar** (LeftWM): colours follow the Steelbore theme, and `NO_COLOR`
+removes them.
+
+```ini
+[module/telltale]
+type = custom/script
+exec = telltale bar watch --style polybar
+tail = true
 ```
 
 `session get` prints the state and every source Telltale consulted. On a

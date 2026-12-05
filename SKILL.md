@@ -20,6 +20,7 @@ license: GPL-3.0-or-later
 | `telltale session get --json` | The session state, the probe that decided it, a `conflict` flag, the desktop slug and every consulted source |
 | `telltale describe --json` | The capability manifest and the resolved output profile |
 | `telltale tray run` | A long-running tray indicator for people; not useful to agents. Exits 5 if one already runs |
+| `telltale bar watch --style waybar\|polybar\|plain` | A line stream for status bars; prints once, then again on each `SIGHUP`. Use `session get` instead for one answer |
 | `telltale schema [session get] [--provider anthropic\|openai\|gemini\|mcp]` | JSON Schema 2020-12 for every command, optionally wrapped as LLM tools |
 
 Data commands print one JSON document, `{"metadata": {...}, "data": {...}}`,

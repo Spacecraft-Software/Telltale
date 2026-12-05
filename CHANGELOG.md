@@ -7,6 +7,11 @@ The project follows semantic versioning once v0.1.0 is released.
 
 ### Added
 
+- `telltale bar watch --style waybar|polybar|plain`: one line at start-up
+  and one after each `SIGHUP` re-detection, nothing else. Waybar lines carry
+  `text`, `alt`, `tooltip` and `class` (with `conflict` when claims
+  disagree); Polybar lines are coloured from the resolved Steelbore theme,
+  uncoloured under `NO_COLOR`. Exits 0 when the bar closes the pipe.
 - `telltale tray run`: a StatusNotifierItem showing the session state as a
   W, W-with-x-badge, X or ? glyph on a theme-coloured tile, with the state in
   words in the title, tooltip and `IconAccessibleDesc`, conflicting sources
