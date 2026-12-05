@@ -1,0 +1,15 @@
+[Unit]
+Description=Telltale session indicator
+Documentation=info:telltale https://Telltale.SpacecraftSoftware.org/
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=@BINDIR@/telltale tray run
+# Exit 5 means another indicator, or a native COSMIC/GNOME frontend,
+# already owns the bus name; restarting would only collide again.
+Restart=on-failure
+RestartPreventExitStatus=5
+
+[Install]
+WantedBy=graphical-session.target

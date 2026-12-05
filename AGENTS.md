@@ -30,7 +30,13 @@ project under The Steelbore Standard v2.14, **assurance category C**.
 | `crates/telltale` | The binary: `session get`, `tray run`, `bar watch`, `schema`, `describe`. `schema.rs` is the single source of the JSON contract; `tray.rs` is the SNI daemon (`ksni`); `bar.rs` is the status-bar line protocol. |
 | `crates/telltale/tests` | End-to-end CLI tests, syscall traces (need `strace`; set `STRACE=` to a path if it is not on `PATH`), and tray tests on a private `dbus-daemon` with a mock StatusNotifierWatcher. `TELLTALE_REQUIRE_TOOLS=1` turns a missing-tool skip into a failure (CI sets it). |
 | `schema/session-get.v1.json` | Committed contract, generated from `schema.rs`; refresh with `TELLTALE_BLESS=1 cargo test -p telltale committed_schema`. |
-| `scripts/` | POSIX `sh` helpers used by CI (`check-text.sh`, `check-colors.sh`, `cross-shell.sh`). |
+| `data/` | XDG autostart entry (`telltale-tray.desktop`) and systemd user unit template (`telltale-tray.service.in`, `@BINDIR@` substituted at install). |
+| `scripts/` | POSIX `sh` helpers: CI checks (`check-text.sh`, `check-colors.sh`, `cross-shell.sh`) and `install-data.sh`, which every package definition uses to install icons, autostart entry, unit, manual and docs. |
+
+Build-time tools: `cargo run --release -p telltale-theme --example export_hicolor -- <dir>`
+writes the hicolor icon tree for packaging (the `telltale` binary itself never
+writes files); `cargo bench -p telltale-core --bench detect` measures
+TLT-SRS-033.
 
 Planned: `crates/telltale-cosmic`,
 `gnome-extension/`, `doc/telltale.texi`, `packaging/`.

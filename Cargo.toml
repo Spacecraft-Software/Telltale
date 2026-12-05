@@ -40,6 +40,7 @@ zbus = { version = "5.19.0", default-features = false, features = ["blocking-api
 
 # Test-only.
 assert_cmd = "2.2.2"
+criterion = { version = "0.8.2", default-features = false }
 jsonschema = { version = "0.61.2", default-features = false }
 proptest = "1.12.0"
 tempfile = "3.27.0"

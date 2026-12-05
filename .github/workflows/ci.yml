@@ -67,6 +67,27 @@ jobs:
       # TLT-SRS-058
       - run: sh scripts/cross-shell.sh target/debug/telltale
 
+  budgets:
+    name: binary size, benchmarks build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: "1.97.1"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo build --release -p telltale --locked
+      # TLT-SRS-108: the stripped release binary stays within 4.0 MiB.
+      - name: Release binary is at most 4.0 MiB
+        run: |
+          size=$(stat -c %s target/release/telltale)
+          echo "target/release/telltale: $size bytes (limit 4194304)"
+          test "$size" -le 4194304
+      # TLT-SRS-033 is measured on the reference machine; CI keeps it building.
+      - run: cargo bench -p telltale-core --bench detect --no-run --locked
+
   msrv:
     name: minimum Rust (1.90)
     runs-on: ubuntu-24.04

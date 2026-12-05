@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Telltale
+GenericName=Session indicator
+Comment=Shows whether the session is Wayland, Wayland with XWayland, or X11
+Exec=telltale tray run
+Icon=telltale
+Terminal=false
+NoDisplay=true
+Categories=Utility;
+X-GNOME-Autostart-enabled=true
