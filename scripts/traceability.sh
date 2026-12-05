@@ -22,7 +22,7 @@ trap 'rm -rf "$work"' EXIT
 
 # id <tab> verified|open <tab> required|optional <tab> milestone
 awk '/^@subheading M[0-9]+ / { m = $2 }
-     /^@item @anchor\{TLT-SRS-/ { id = $0; sub(/.*\}/, "", id); sub(/ .*/, "", id); opt = ($0 ~ /\(optional\)/) }
+     /^@item TLT-SRS-/ { id = $2; opt = ($0 ~ /\(optional\)/) }
      /^Tracking: / { printf "%s\t%s\t%s\t%s\n", id, ($0 ~ /verified/ ? "verified" : "open"), (opt ? "optional" : "required"), m }' \
     doc/requirements.texi | sort > "$work/reqs"
 

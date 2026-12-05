@@ -49,7 +49,8 @@ open && /^- \[[ x]\] (~~)?TLT-SRS-[0-9]+/ {
     id = line; sub(/ .*/, "", id); gsub(/~/, "", id)
     text = line; sub(/^[^ ]+ /, "", text)
     optional = (text ~ /\(optional\)$/)
-    print "@item @anchor{" id "}" id (optional ? " (optional)" : "")
+    print "@item " id (optional ? " (optional)" : "")
+    print "@anchor{" id "}"
     print "@cindex " id
     print texi(text)
     getline attrs
