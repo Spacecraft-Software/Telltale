@@ -12,13 +12,17 @@ use criterion::{Criterion, criterion_group, criterion_main};
 use telltale_core::{ProbeOutcome, SystemProbes, XServer, classify, detect};
 
 fn benches(c: &mut Criterion) {
-    c.bench_function("detect (live session)", |b| b.iter(|| detect(black_box(&SystemProbes::new()))));
+    c.bench_function("detect (live session)", |b| {
+        b.iter(|| detect(black_box(&SystemProbes::new())))
+    });
     let outcome = ProbeOutcome {
         wayland_reachable: true,
         x_socket_present: true,
         x_server: XServer::NotProbed,
     };
-    c.bench_function("classify (pure)", |b| b.iter(|| classify(black_box(outcome))));
+    c.bench_function("classify (pure)", |b| {
+        b.iter(|| classify(black_box(outcome)))
+    });
 }
 
 criterion_group!(group, benches);

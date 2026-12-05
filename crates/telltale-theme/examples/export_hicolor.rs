@@ -27,7 +27,9 @@ fn write_png(path: &Path, state: IconState, size: u32) -> Result<(), Box<dyn std
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let root = std::env::args().nth(1).ok_or("usage: export_hicolor <hicolor-dir>")?;
+    let root = std::env::args()
+        .nth(1)
+        .ok_or("usage: export_hicolor <hicolor-dir>")?;
     let root = Path::new(&root);
     for size in SIZES {
         let dir = root.join(format!("{size}x{size}"));
@@ -37,9 +39,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             (IconState::X11, "x11"),
             (IconState::Unknown, "unknown"),
         ] {
-            write_png(&dir.join(format!("status/telltale-{name}.png")), state, size)?;
+            write_png(
+                &dir.join(format!("status/telltale-{name}.png")),
+                state,
+                size,
+            )?;
         }
-        write_png(&dir.join("apps/telltale.png"), IconState::WaylandXwayland, size)?;
+        write_png(
+            &dir.join("apps/telltale.png"),
+            IconState::WaylandXwayland,
+            size,
+        )?;
     }
     Ok(())
 }
