@@ -89,7 +89,7 @@ Tracking: verified.
 The repository shall commit @code{Cargo.lock}, @code{rust-toolchain.toml} and @code{flake.lock}.
 
 @emph{Source: §24.2, §25.1 · Priority: mandatory · Verify: Inspection · Status: draft — Rationale: builds reproducible from the baseline.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-012
 @anchor{TLT-SRS-012}
@@ -105,7 +105,7 @@ Tracking: verified.
 The CI pipeline shall generate the requirement traceability matrix and fail when a baselined requirement has no evidence marker or a marker cites an unknown identifier.
 
 @emph{Source: §21.3 · Priority: expected · Verify: Test · Status: draft — Rationale: orphaned requirements and stale markers are caught mechanically.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-014
 @anchor{TLT-SRS-014}
@@ -229,7 +229,7 @@ Tracking: verified.
 The classifier shall complete one classification within 10 ms median on the reference machine, excluding process start.
 
 @emph{Need: TLT-NEED-005 · Priority: expected · Verify: Test (criterion) · Status: draft — Rationale: re-detection is imperceptible.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-034
 @anchor{TLT-SRS-034}
@@ -673,7 +673,7 @@ Tracking: verified.
 The manual shall document working bar configurations for Waybar, ironbar and Polybar.
 
 @emph{Need: TLT-NEED-003 · Priority: expected · Verify: Inspection · Status: draft — Rationale: setup without guesswork.}
-Tracking: open.
+Tracking: verified.
 
 @end table
 
@@ -701,7 +701,7 @@ Tracking: open.
 The manual @code{doc/telltale.texi} shall build to @code{.info}, @code{.html} and @code{.pdf}.
 
 @emph{Source: §8 · Priority: mandatory · Verify: Test · Status: draft — Rationale: canonical reference.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-103
 @anchor{TLT-SRS-103}
@@ -709,7 +709,7 @@ Tracking: open.
 Each package definition shall run @code{install-info} for the Telltale manual.
 
 @emph{Source: §8 · Priority: mandatory · Verify: Inspection · Status: draft — Rationale: the manual is reachable through @code{info telltale}.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-104
 @anchor{TLT-SRS-104}
@@ -717,7 +717,7 @@ Tracking: open.
 The manual shall contain @code{Needs}, @code{Requirements} and @code{Interfaces} nodes.
 
 @emph{Source: §20.1, §23.2 · Priority: mandatory · Verify: Inspection · Status: draft — Rationale: the requirements and ICD ship with the docs.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-105
 @anchor{TLT-SRS-105}
@@ -725,7 +725,7 @@ Tracking: open.
 The packages shall install an XDG autostart entry that starts @code{telltale tray run}.
 
 @emph{Need: TLT-NEED-003 · Priority: mandatory · Verify: Inspection · Status: draft — Rationale: portable autostart without systemd.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-106
 @anchor{TLT-SRS-106}
@@ -733,7 +733,7 @@ Tracking: open.
 The packages shall install the state icons into the @code{hicolor} icon theme.
 
 @emph{Need: TLT-NEED-003 · Priority: expected · Verify: Inspection · Status: draft — Rationale: hosts that prefer @code{IconName}.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-107
 @anchor{TLT-SRS-107}
@@ -749,7 +749,7 @@ Tracking: open.
 The stripped release binary shall not exceed 4.0 MiB.
 
 @emph{Need: TLT-NEED-005 · Priority: mandatory · Verify: Test · Status: draft — Rationale: budget §6.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-109
 @anchor{TLT-SRS-109}
@@ -757,7 +757,7 @@ Tracking: open.
 The command @code{telltale session get --json} shall complete within 25 ms median cold start on the reference machine.
 
 @emph{Need: TLT-NEED-005 · Priority: mandatory · Verify: Test (hyperfine) · Status: draft — Rationale: budget §6.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-110
 @anchor{TLT-SRS-110}
@@ -789,7 +789,7 @@ Tracking: open.
 The packages shall install a @code{systemd --user} unit for @code{telltale tray run}, bound to @code{graphical-session.target} and not enabled by default.
 
 @emph{Need: TLT-NEED-003 · Priority: expected · Verify: Inspection · Status: draft — Rationale: restart-on-failure for systemd users; the XDG autostart entry stays the portable default.}
-Tracking: open.
+Tracking: verified.
 
 @end table
 

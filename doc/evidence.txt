@@ -19,3 +19,6 @@ TLT-SRS-072 measured release tray, 600 s idle on the session bus: VmHWM 6504 kB 
 TLT-SRS-108 measured release binary 2998152 bytes (budget 4194304), also gated by CI
 TLT-SRS-109 measured session get --json cold start 2.2 ms mean, 2 ms median (budget 25 ms), hyperfine -N --warmup 3, 2026-12-05, i7-8665U
 TLT-SRS-033 measured detect() 0.82 ms median live, classify() 1.9 ns (budget 10 ms), criterion, 2026-12-05, i7-8665U
+TLT-SRS-011 file Cargo.lock rust-toolchain.toml flake.lock
+TLT-SRS-096 grep doc/telltale.texi @node Waybar
+TLT-SRS-104 grep doc/telltale.texi @node Interfaces
