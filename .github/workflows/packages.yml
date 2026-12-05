@@ -28,7 +28,11 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Tools
-        run: pacman -Syu --noconfirm --needed base-devel cargo texinfo git
+        # The container image skips docs (NoExtract); lift that so the Info
+        # manual and its install-info hook are tested as on a real system.
+        run: |
+          sed -i '/^NoExtract/d' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed base-devel cargo texinfo git
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -53,7 +57,7 @@ jobs:
           pacman -Ql telltale | grep -E 'bin/telltale$|autostart/telltale-tray.desktop$|systemd/user/telltale-tray.service$|info/telltale.info|hicolor/48x48/status/telltale-x11.png$'
           grep -q Telltale /usr/share/info/dir
           pacman -R --noconfirm telltale
-          ! command -v telltale
+          test ! -e /usr/bin/telltale
 
   nix:
     name: Nix (default.nix)
@@ -74,7 +78,7 @@ jobs:
           telltale session get --json
           ls ~/.nix-profile/etc/xdg/autostart/telltale-tray.desktop ~/.nix-profile/lib/systemd/user/telltale-tray.service ~/.nix-profile/share/info/telltale.info ~/.nix-profile/share/icons/hicolor/48x48/status/telltale-x11.png
           nix profile remove telltale
-          ! command -v telltale
+          test ! -e ~/.nix-profile/bin/telltale
 
   guix:
     name: Guix (guix.scm)
@@ -97,5 +101,4 @@ jobs:
           telltale session get --json
           ls "$GUIX_PROFILE/etc/xdg/autostart/telltale-tray.desktop" "$GUIX_PROFILE/lib/systemd/user/telltale-tray.service" "$GUIX_PROFILE/share/info/telltale.info"
           guix package -r telltale
-          hash -r
-          ! command -v telltale
+          test ! -e "$GUIX_PROFILE/bin/telltale"
