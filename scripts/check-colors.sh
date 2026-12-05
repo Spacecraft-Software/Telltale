@@ -9,9 +9,12 @@
 set -eu
 
 palette=crates/telltale-theme/assets/steelbore.toml
+# The manual's HTML theme, vendored verbatim from the
+# spacecraft-texinfo-document skill (itself generated from the palette).
+css=doc/spacecraft.css
 
-if git grep -n -I -E '#[0-9A-Fa-f]{6}([^0-9A-Za-z]|$)' -- . ":(exclude)$palette"; then
-    echo "[ERROR] colour hex literals found outside $palette" >&2
+if git grep -n -I -E '#[0-9A-Fa-f]{6}([^0-9A-Za-z]|$)' -- . ":(exclude)$palette" ":(exclude)$css"; then
+    echo "[ERROR] colour hex literals found outside $palette and $css" >&2
     exit 1
 fi
-echo "[OK] no colour hex literals outside $palette"
+echo "[OK] no colour hex literals outside $palette and $css"

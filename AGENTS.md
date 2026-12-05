@@ -38,8 +38,9 @@ writes the hicolor icon tree for packaging (the `telltale` binary itself never
 writes files); `cargo bench -p telltale-core --bench detect` measures
 TLT-SRS-033.
 
-Planned: `crates/telltale-cosmic`,
-`gnome-extension/`, `doc/telltale.texi`, `packaging/`.
+| `doc/telltale.texi` | The manual (Texinfo, CC-BY-SA-4.0). `doc/requirements.texi` is generated from the PRD by `scripts/gen-requirements.sh` — regenerate it after ticking the PRD, never edit it. `doc/evidence.txt` records inspection and measurement evidence for `scripts/traceability.sh`. Build with `sh scripts/build-manual.sh info html pdf` (zero warnings required). |
+
+Planned: `crates/telltale-cosmic`, `gnome-extension/`, `packaging/`.
 
 ## Commands
 
@@ -47,7 +48,11 @@ Planned: `crates/telltale-cosmic`,
 cargo fmt --all; cargo clippy --workspace --all-targets --all-features --locked -- -D warnings; cargo test --workspace --locked
 cargo run -p telltale -- session get --json
 sh scripts/cross-shell.sh target/debug/telltale
+sh scripts/build-manual.sh info html; sh scripts/traceability.sh > /dev/null
 ```
+
+Order matters: `cargo fmt` before `cargo clippy`, because formatting can
+change what clippy sees.
 
 ## Invariants — never break these
 

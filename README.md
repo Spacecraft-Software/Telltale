@@ -19,7 +19,9 @@ confident wrong icon. It never contacts an X server while a Wayland socket
 answers, so checking can never start an on-demand XWayland.
 
 > **Status: pre-release.** Detection, the `telltale` command, the tray icon
-> and the bar module work; packaging and the manual are not written yet. See
+> and the bar module work; packaging is not written yet. The full manual is
+> `doc/telltale.texi` (`sh scripts/build-manual.sh info html`, then
+> `info doc/telltale.info`). See
 > the [PRD](https://github.com/Spacecraft-Software/Docs/blob/main/telltale/prd/PRD.md) (kept in the Docs repository) for the plan and [`CHANGELOG.md`](CHANGELOG.md) for
 > progress.
 

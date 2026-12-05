@@ -1,0 +1,697 @@
+\input texinfo   @c -*- texinfo -*-
+@c SPDX-FileCopyrightText: 2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+@c SPDX-License-Identifier: CC-BY-SA-4.0
+@c %**start of header
+@setfilename telltale.info
+@documentencoding UTF-8
+@documentlanguage en
+@settitle Telltale Manual 0.1.0
+@c %**end of header
+
+@set PROJECT Telltale
+@set VERSION 0.1.0
+@set UPDATED 2026-12-05
+@set SUBDOMAIN https://Telltale.SpacecraftSoftware.org/
+
+@copying
+This manual is for @value{PROJECT} (version @value{VERSION}, updated
+@value{UPDATED}), a small indicator that shows whether the current graphical
+session runs on Wayland, Wayland with XWayland, or X11.
+
+Copyright @copyright{} 2026 Mohamed Hammad & Spacecraft Software.
+
+@quotation
+This document is licensed under the Creative Commons Attribution-ShareAlike
+4.0 International License (CC-BY-SA-4.0).  To view a copy of this licence,
+visit @url{https://creativecommons.org/licenses/by-sa/4.0/}.
+
+The program it documents is free software under the GNU General Public
+License, version 3 or later.
+@end quotation
+@end copying
+
+@dircategory Spacecraft Software
+@direntry
+* Telltale: (telltale).         Show whether the session is Wayland, XWayland or X11.
+@end direntry
+
+@titlepage
+@title @value{PROJECT}
+@subtitle Is this session Wayland, Wayland with XWayland, or X11?
+@subtitle For version @value{VERSION}, @value{UPDATED}
+@author Mohamed Hammad
+@page
+@vskip 0pt plus 1filll
+@insertcopying
+
+Maintained by Mohamed Hammad
+@email{Mohamed.Hammad@@SpacecraftSoftware.org}.
+@*
+@uref{@value{SUBDOMAIN}}
+@end titlepage
+
+@contents
+
+@ifnottex
+@node Top
+@top @value{PROJECT}
+
+@insertcopying
+@end ifnottex
+
+@menu
+* Overview::            What Telltale shows and why.
+* Installation::        Packages, autostart and the systemd unit.
+* Invocation::          Commands, options, exit status, environment.
+* Tray Indicator::      The StatusNotifierItem icon.
+* Status Bars::         Waybar, ironbar and Polybar.
+* Theming::             Steelbore themes and icon styles.
+* Detection::           How the answer is reached.
+* Accessibility::       Screen readers, contrast and accessible mode.
+* Troubleshooting::     Common problems.
+* Needs::               Why Telltale exists.
+* Requirements::        The baselined requirements.
+* Interfaces::          The interface control document.
+* Concept Index::       Index of concepts and requirement identifiers.
+@end menu
+
+@c ---------------------------------------------------------------------
+@node Overview
+@chapter Overview
+
+@cindex overview
+@cindex session state
+A @dfn{telltale} is the cockpit lamp that reports a system's state at a
+glance.  @value{PROJECT} reports which display protocol the current graphical
+session runs on, as one of four states:
+
+@table @code
+@item wayland
+A Wayland session with no X11 compatibility server available.  Glyph: W.
+@item wayland_xwayland
+A Wayland session with an XWayland display available, so X11 programs can
+run.  Glyph: W with a small x badge.
+@item x11
+An X11 (Xorg) session.  Glyph: X.
+@item unknown
+No display server could be identified, for example on a text console.
+Glyph: ?.
+@end table
+
+It shows the answer three ways from one binary: a tray icon for any
+StatusNotifierItem host (@pxref{Tray Indicator}), a line protocol for status
+bars (@pxref{Status Bars}), and a command-line interface whose JSON output
+scripts and AI agents can rely on (@pxref{Invocation}).
+
+@cindex conflict
+@value{PROJECT} does not simply trust environment variables.  It checks what is
+actually reachable, then cross-checks the answer against what the session
+claims about itself.  When the two disagree it says so, instead of showing a
+confident wrong icon (@pxref{Detection}).
+
+Targets: Niri, Margo, LeftWM, COSMIC, GNOME and KDE Plasma.
+
+@c ---------------------------------------------------------------------
+@node Installation
+@chapter Installation
+
+@cindex installation
+@value{PROJECT} is packaged for GNU Guix, Nix and Arch Linux
+(@file{packaging/guix.scm}, @file{packaging/default.nix},
+@file{packaging/PKGBUILD}).  Each package installs:
+
+@itemize @bullet
+@item the @command{telltale} binary;
+@item an XDG autostart entry, @file{/etc/xdg/autostart/telltale-tray.desktop},
+which starts @samp{telltale tray run} in every XDG-compliant session;
+@item a systemd user unit, @file{telltale-tray.service}, installed but not
+enabled;
+@item the state icons in the @code{hicolor} icon theme;
+@item this manual, registered with @command{install-info}.
+@end itemize
+
+@cindex autostart
+@cindex systemd
+Use the autostart entry @emph{or} the systemd unit, not both.  To prefer the
+unit (it restarts the indicator if it ever fails), disable the autostart entry
+and enable the unit:
+
+@example
+systemctl --user enable --now telltale-tray.service
+@end example
+
+@noindent
+If both run, the second instance exits with status 5 and the unit does not
+restart it.
+
+@cindex window managers
+Window managers that do not process XDG autostart start the indicator from
+their own configuration, for example in Niri's @file{config.kdl}:
+
+@example
+spawn-at-startup "telltale" "tray" "run"
+@end example
+
+@noindent
+or from LeftWM's @file{up} script with @samp{telltale tray run &}.
+
+@cindex building from source
+To build from source, use a Rust toolchain (version 1.90 or later):
+
+@example
+cargo build --release --locked -p telltale
+@end example
+
+@c ---------------------------------------------------------------------
+@node Invocation
+@chapter Invocation
+
+@cindex invocation
+@cindex command line
+@value{PROJECT} follows the Spacecraft Software CLI Standard: commands are
+@var{noun} @var{verb}, every command accepts the same global options, data
+goes to standard output, and every diagnostic goes to standard error.
+
+@menu
+* session get::         Classify the current session.
+* tray run::            Run the tray indicator.
+* bar watch::           Feed a status bar.
+* schema::              Describe every command as JSON Schema.
+* describe::            The capability manifest.
+* Global Options::      Options every command accepts.
+* Output Modes::        Human and machine output.
+* Exit Status::         What each exit code means.
+* Environment::         Variables Telltale reads.
+@end menu
+
+@node session get
+@section @command{telltale session get}
+
+@cindex session get
+Prints the detection result.  On a terminal it prints one
+@samp{@var{field}: @var{value}} line per field; piped, or when an AI agent is
+detected, it prints one JSON document:
+
+@example
+$ telltale session get --json --fields state,conflict,desktop
+@{"metadata":@{"tool":"telltale","version":"0.1.0", @dots{}@},
+ "data":@{"state":"wayland_xwayland","conflict":false,"desktop":"niri"@}@}
+@end example
+
+@noindent
+The fields are described in @ref{Interfaces}.  An @code{unknown} state is a
+valid answer and exits with status 0.
+
+@node tray run
+@section @command{telltale tray run}
+
+@cindex tray run
+Runs the tray indicator until it is told to quit.  @xref{Tray Indicator}.
+
+@table @option
+@item --icon-style @var{style}
+@code{color} (default), @code{symbolic} or @code{mono}.  @xref{Theming}.
+@item --host-timeout @var{seconds}
+Exit with status 7 if no tray host appears within @var{seconds}.  Without it,
+the indicator waits for a host indefinitely.
+@end table
+
+@node bar watch
+@section @command{telltale bar watch}
+
+@cindex bar watch
+Prints one status-bar line at start-up and one after each re-detection, and
+nothing else.  @xref{Status Bars}.
+
+@table @option
+@item --style @var{style}
+@code{waybar}, @code{polybar} or @code{plain}.  Required.
+@end table
+
+@node schema
+@section @command{telltale schema}
+
+@cindex schema
+@cindex tool calling
+Prints a JSON Schema (Draft 2020-12) document describing every command, its
+parameters, output and exit codes.  @samp{telltale schema session get}
+describes one command.  @option{--provider} @code{anthropic}, @code{openai},
+@code{gemini} or @code{mcp} wraps the schemas as tool definitions for that
+provider's function-calling interface.
+
+@node describe
+@section @command{telltale describe}
+
+@cindex describe
+Prints the capability manifest: every command, the global options, the
+output formats, and the output profile that the current environment
+resolves to.  Agents use it to confirm how @value{PROJECT} will talk to them.
+
+@node Global Options
+@section Global Options
+
+@cindex global options
+@table @option
+@item --json
+Same as @option{--format json}.
+@item --format @var{fmt}
+@code{json}, @code{jsonl}, @code{yaml}, @code{csv} or @code{explore}.
+@value{PROJECT} has no interactive explorer; @code{explore} prints JSON and a
+warning.
+@item --fields @var{f1},@var{f2},@dots{}
+Restrict the @code{data} object to these fields.
+@item --verbose, -v
+Report everything on standard error, including how the output mode, theme and
+accessible mode were resolved.
+@item --quiet, -q
+Report errors only.
+@item --no-color, --color @var{when}
+Control colour; @var{when} is @code{never}, @code{always} or @code{auto}.
+@item --theme @var{slug}
+Use this Steelbore theme.  @xref{Theming}.
+@item --accessible, --no-accessible
+Turn accessible mode on or off.  @xref{Accessibility}.
+@item --print0, -0
+End human-mode lines with NUL instead of newline.
+@item --version
+Print the version, maintainer and project URL.
+@item --help, -h
+Print help with examples.
+@item --dry-run, --yes, --force, --absolute-time
+Accepted for uniformity with other Spacecraft Software tools.
+@value{PROJECT} never changes anything, never asks for confirmation and never
+shows relative times, so they have no effect.
+@end table
+
+@node Output Modes
+@section Output Modes
+
+@cindex output modes
+@cindex agent mode
+The first matching rule chooses the format: an explicit @option{--json} or
+@option{--format}; then @env{AI_AGENT} or @env{AGENT} set to any non-empty
+value, or @env{CI} set to a true value; then a terminal on standard output
+(human format); otherwise JSON.  Piped JSON is compact; @option{--json} on a
+terminal is pretty-printed.
+
+On failure, machine formats write one JSON line to standard error:
+
+@example
+@{"error":@{"code":"INVALID_ARGUMENT","exit_code":2,
+ "message":"unexpected argument '--frob' found",
+ "hint":"telltale session get --help", @dots{}@}@}
+@end example
+
+@noindent
+The @code{hint} is always a complete command that can be run as is.
+
+@node Exit Status
+@section Exit Status
+
+@cindex exit status
+@table @asis
+@item 0
+Success.  @code{unknown} is a successful answer.
+@item 1
+Internal error.
+@item 2
+Usage error: a bad option, argument or field.
+@item 3
+@command{schema} was asked for a command that does not exist.
+@item 5
+Another indicator already owns the session bus name
+@code{org.spacecraftsoftware.Telltale}.
+@item 6
+No D-Bus session bus.
+@item 7
+No tray host appeared before @option{--host-timeout}.
+@end table
+
+@node Environment
+@section Environment
+
+@cindex environment variables
+@table @env
+@item WAYLAND_DISPLAY, XDG_RUNTIME_DIR
+Locate the Wayland socket.
+@item DISPLAY
+Names the X display.  Only local forms (@samp{:@var{n}},
+@samp{:@var{n}.@var{s}}, @samp{unix:@var{n}}) are ever contacted.
+@item XDG_SESSION_TYPE, XDG_SESSION_ID
+The session's own claims, used for cross-checking.
+@item XDG_CURRENT_DESKTOP, DESKTOP_SESSION, NIRI_SOCKET, MARGO_SOCKET
+Name the desktop in the result.  Informational only.
+@item SPACECRAFT_THEME
+A Steelbore theme slug.  @xref{Theming}.
+@item SPACECRAFT_A11Y
+@samp{1} or @samp{0} turns accessible mode on or off.
+@item NO_COLOR, FORCE_COLOR, CLICOLOR, TERM
+Colour control, by the usual conventions.
+@item AI_AGENT, AGENT, CI
+Select machine output.  @env{CLAUDECODE}, @env{CURSOR_AGENT} and
+@env{GEMINI_CLI} are recorded but change nothing.
+@item XDG_CONFIG_HOME, HOME
+Locate the configuration file and the theme declaration.
+@end table
+
+@c ---------------------------------------------------------------------
+@node Tray Indicator
+@chapter Tray Indicator
+
+@cindex tray indicator
+@cindex StatusNotifierItem
+@samp{telltale tray run} shows the state as a StatusNotifierItem.  KDE Plasma
+and COSMIC show it natively; Niri and Margo users see it in a bar with a tray,
+such as Waybar or ironbar; GNOME shows it with the AppIndicator extension.
+
+@itemize @bullet
+@item The icon's title, tooltip and accessible description name the state in
+words.  The tooltip adds the deciding probe, the desktop, and every source
+that disagrees.
+@item The menu starts with a status line, then offers @samp{Re-detect} and
+@samp{Quit}.
+@item @code{SIGHUP} re-detects; @code{SIGTERM} and @code{SIGINT} remove the
+icon and exit.
+@item If the tray host restarts, or starts after the indicator, the icon
+registers again by itself.
+@end itemize
+
+@cindex single instance
+@cindex native frontend
+One indicator runs per session: it owns the bus name
+@code{org.spacecraftsoftware.Telltale}.  A native frontend (the COSMIC applet
+or GNOME extension) may take the name over; the indicator then exits with
+status 0 so the two never show side by side.
+
+The idle indicator does not wake up at all: it measured zero context switches
+over ten minutes, using about 6 MiB of memory.
+
+@c ---------------------------------------------------------------------
+@node Status Bars
+@chapter Status Bars
+
+@cindex status bars
+@samp{telltale bar watch --style @var{style}} prints a line at start-up and
+after each re-detection, and nothing else.  Send @code{SIGHUP} to re-detect:
+
+@example
+pkill -HUP -f 'telltale bar watch'
+@end example
+
+@menu
+* Waybar::      Niri, Margo and other Wayland compositors.
+* ironbar::     A GTK bar for Wayland.
+* Polybar::     LeftWM and other X11 window managers.
+@end menu
+
+@node Waybar
+@section Waybar
+
+@cindex Waybar
+Add @code{"custom/telltale"} to one of the modules lists, then define it:
+
+@example
+"custom/telltale": @{
+  "exec": "telltale bar watch --style waybar",
+  "return-type": "json",
+  "restart-interval": 5
+@}
+@end example
+
+@noindent
+Each line carries @code{text}, @code{alt} (the state slug), @code{tooltip} and
+@code{class}.  The class is the state slug, followed by @code{conflict} when the
+session's claims disagree, so the module can be styled in Waybar's CSS:
+
+@example
+#custom-telltale.x11 @{ font-weight: bold; @}
+#custom-telltale.conflict @{ text-decoration: underline; @}
+@end example
+
+@node ironbar
+@section ironbar
+
+@cindex ironbar
+@example
+[[end]]
+type = "script"
+mode = "watch"
+cmd = "telltale bar watch --style plain"
+@end example
+
+@node Polybar
+@section Polybar
+
+@cindex Polybar
+Polybar has no StatusNotifierItem tray, so LeftWM users show the state as a
+module.  Colours follow the Steelbore theme; @env{NO_COLOR} removes them.
+
+@example
+[module/telltale]
+type = custom/script
+exec = telltale bar watch --style polybar
+tail = true
+@end example
+
+@c ---------------------------------------------------------------------
+@node Theming
+@chapter Theming
+
+@cindex theming
+@cindex Steelbore
+Icons are drawn at run time on a tile filled with the theme's background
+colour, so they keep their contrast on any panel.  Every one of the 21
+registered Steelbore themes is supported.  The theme is chosen in two stages
+(Steelbore Standard @sc{§}11.6).
+
+The @emph{base palette} comes from the first of: @option{--theme}; the
+@code{[theme] name} key of the configuration file; @env{SPACECRAFT_THEME}; the
+@code{active} key of @file{$XDG_CONFIG_HOME/steelbore/theme.toml} or
+@file{/etc/steelbore/theme.toml}; the desktop's light or dark preference (tray
+and bar only); and finally @code{steelbore}.  An unknown slug is skipped.
+
+The @emph{variant} then comes from the first of: a slug that already names a
+variant; @env{NO_COLOR} (the @code{steelbore-mono} theme); accessible mode or
+the desktop's high-contrast setting (the palette's @code{-high-contrast}
+sibling).
+
+@cindex icon style
+@cindex configuration file
+@file{$XDG_CONFIG_HOME/telltale/config.toml} may set both:
+
+@example
+icon_style = "symbolic"   # color, symbolic or mono
+
+[theme]
+name = "tokyonight"
+@end example
+
+@noindent
+@samp{telltale session get --verbose} reports the resolved theme and the
+source that chose it.
+
+@c ---------------------------------------------------------------------
+@node Detection
+@chapter Detection
+
+@cindex detection
+@value{PROJECT} probes what is actually reachable and only then corroborates
+the result with what the session claims about itself.
+
+@enumerate
+@item It connects to the Wayland socket named by @env{WAYLAND_DISPLAY} and
+completes one @code{wl_display.sync} round trip.
+@item It checks whether the socket of the local X display named by
+@env{DISPLAY} exists.
+@item Only when no Wayland socket answers, it connects to that X server and
+asks whether it is Xwayland (the @code{XWAYLAND} extension).
+@end enumerate
+
+@multitable @columnfractions .2 .2 .3 .3
+@headitem Wayland @tab X socket @tab X server @tab State
+@item answers @tab no @tab not asked @tab @code{wayland}
+@item answers @tab yes @tab not asked @tab @code{wayland_xwayland}
+@item no @tab any @tab Xwayland @tab @code{wayland_xwayland}
+@item no @tab any @tab Xorg @tab @code{x11}
+@item no @tab any @tab unreachable @tab @code{unknown}
+@end multitable
+
+@cindex XWayland, on-demand
+@cindex conflict
+@value{PROJECT} never contacts the X server while a Wayland socket answers:
+GNOME, KDE and Niri start XWayland on demand, so merely looking would start
+it.  It never contacts a @env{DISPLAY} that names another host.
+
+The session's claims, logind's session type and @env{XDG_SESSION_TYPE}, never
+change the state.  When one of them names @code{wayland} or @code{x11} and
+disagrees, the result carries @code{conflict}, the tooltip and the bar class
+say so, and the disagreeing source is named.  A @code{tty} claim is no claim.
+
+A failing source is recorded with its error and detection continues.  No
+display-server connection stays open afterwards.
+
+@c ---------------------------------------------------------------------
+@node Accessibility
+@chapter Accessibility
+
+@cindex accessibility
+@cindex screen reader
+@itemize @bullet
+@item The four glyphs differ in shape, not only in colour.
+@item The tray icon's title, tooltip and @code{IconAccessibleDesc} name the
+state in words, for screen readers such as Orca.
+@item Every glyph reaches at least 3:1 contrast against its tile in every
+registered theme.
+@item Accessible mode (@option{--accessible}, @env{SPACECRAFT_A11Y=1},
+@env{TERM=dumb}, or an accessibility module in @env{GTK_MODULES}) selects the
+high-contrast variant of the palette.  @option{--verbose} reports the state
+and the source that decided it.
+@item Every diagnostic carries a text tag such as @samp{[WARN]}.
+@end itemize
+
+@c ---------------------------------------------------------------------
+@node Troubleshooting
+@chapter Troubleshooting
+
+@cindex troubleshooting
+@table @asis
+@item No icon appears
+The desktop needs a StatusNotifierItem host.  On GNOME, enable the
+AppIndicator extension; on Niri or Margo, use a bar with a tray.  With
+@option{--verbose} the indicator warns @samp{NO_TRAY_HOST} until a host
+appears.
+@item The state says @code{unknown} in a terminal or service
+The environment lacks @env{WAYLAND_DISPLAY} and @env{DISPLAY}.  Systemd user
+services receive them only after the session imports them (most desktops do
+this; minimal window managers may need @samp{systemctl --user
+import-environment WAYLAND_DISPLAY DISPLAY}).
+@item The tooltip reports a conflict
+The probes and the session's claims disagree, for example a Wayland
+compositor nested in an X11 session.  The probes' answer describes what
+programs started from this environment will see.
+@item @samp{telltale tray run} exits with status 5
+Another indicator already runs.  @samp{busctl --user status
+org.spacecraftsoftware.Telltale} names it.
+@end table
+
+@c ---------------------------------------------------------------------
+@node Needs
+@chapter Needs
+
+@cindex needs
+These are the needs @value{PROJECT} is validated against (Steelbore Standard
+@sc{§}20.1).
+
+@table @asis
+@item TLT-NEED-001
+As a Steelbore OS user, I want to see at a glance whether my session is
+Wayland or X11, so that I can predict how screen sharing, global shortcuts,
+input methods and scaling will behave.
+@item TLT-NEED-002
+As a user on Wayland, I want to know whether X11 programs can run at all
+(XWayland available), so that I know whether a legacy program will start.
+@item TLT-NEED-003
+As the Steelbore OS maintainer, I want one program that works on Niri, Margo,
+LeftWM, COSMIC, GNOME and KDE Plasma without per-desktop code, so that I
+maintain one codebase for v0.1.
+@item TLT-NEED-004
+As a script author or AI agent, I want the same answer as structured,
+versioned data, so that automation can branch on it without screen-scraping.
+@item TLT-NEED-005
+As a user, I want the indicator to cost nothing noticeable in memory, CPU,
+battery or privacy, so that it can run all session long.
+@item TLT-NEED-006
+As a user of a screen reader or with low vision, I want the state conveyed in
+words and in high contrast, so that I am not shut out.
+@item TLT-NEED-007
+As a COSMIC or GNOME user, I want the indicator to look and behave like a
+native panel element, so that it fits the desktop.
+@item TLT-NEED-008
+As a user on Wayland, I want to know whether the window I am using is native
+Wayland or running through XWayland, so that I can explain blurry scaling,
+broken shortcuts or failed screen capture.
+@end table
+
+@c ---------------------------------------------------------------------
+@node Requirements
+@chapter Requirements
+
+@cindex requirements
+This chapter is the baselined copy of the requirements (Steelbore Standard
+@sc{§}20).  It is generated from the product requirements document, kept in
+the Spacecraft Software Docs repository, by @file{scripts/gen-requirements.sh}.
+Identifiers are permanent and never reused.  @samp{Tracking} records whether
+the requirement has been verified by its stated method;
+@file{scripts/traceability.sh} cross-checks it against the evidence in the
+source tree.
+
+@include requirements.texi
+
+@c ---------------------------------------------------------------------
+@node Interfaces
+@chapter Interfaces
+
+@cindex interfaces
+@cindex interface control document
+This is the interface control document (Steelbore Standard @sc{§}23).  Every
+interface below is stable from version 0.1: a breaking change needs a major
+version and a deprecation period.
+
+@table @asis
+@item Command-line surface
+The commands, options and exit codes of @ref{Invocation}.
+@command{telltale schema} is the machine-readable form; its output and the
+@code{error_codes} and @code{diagnostic_codes} it lists are part of the
+contract.
+
+@item @code{session get} JSON, schema version 1
+Committed as @file{schema/session-get.v1.json} (JSON Schema Draft 2020-12).
+The envelope is @code{@{"metadata", "data"@}}.  @code{metadata} carries
+@code{tool}, @code{version}, @code{command}, @code{timestamp} (UTC, ISO 8601,
+@samp{Z}) and @code{schema_version} @samp{"1"}.  @code{data} carries
+@code{state}, @code{decided_by} (@code{wayland_socket}, @code{x_server},
+@code{no_display}), @code{conflict}, @code{desktop}, optional
+@code{wayland_display} and @code{x_display}, and @code{sources}: the probes
+and corroborators in order, each with @code{name}, @code{value}, optional
+@code{detail}, and @code{disagrees: true} when it contradicts the state.
+Null fields are omitted.  Consumers: scripts, agents, the GNOME extension.
+
+@item @code{bar watch} line protocols
+@code{waybar}: one JSON object per line, @code{@{"text", "alt", "tooltip",
+"class"@}}, with @code{class} a string or @code{[slug, "conflict"]}.
+@code{polybar}: text with @code{%@{F#@var{rrggbb}@}} colour tags (none under
+@env{NO_COLOR}).  @code{plain}: the state slug.  Lines end with LF.
+
+@item StatusNotifierItem
+@code{org.kde.StatusNotifierItem} at @code{/StatusNotifierItem} with
+@code{Title}, @code{ToolTip}, @code{IconPixmap} (16, 22, 24, 32, 48 px),
+@code{IconAccessibleDesc} and a @code{com.canonical.dbusmenu} menu.
+
+@item Session bus name
+@code{org.spacecraftsoftware.Telltale}, requested with replacement allowed.
+Native frontends replace the tray by requesting it with replacement.
+
+@item Configuration file
+@file{$XDG_CONFIG_HOME/telltale/config.toml}: @code{icon_style} and
+@code{[theme] name}.  Unknown keys are ignored.  Read only.
+
+@item Steelbore theme declaration
+@file{/etc/steelbore/theme.toml} and its per-user counterpart: the
+@code{active} key.  Owned by Steelbore OS; read only.
+
+@item Environment variables
+Those of @ref{Environment}.
+
+@item Installed files
+@file{telltale-tray.desktop}, @file{telltale-tray.service}, the
+@code{hicolor} icons @file{telltale-wayland.png},
+@file{telltale-wayland-xwayland.png}, @file{telltale-x11.png},
+@file{telltale-unknown.png} (status) and @file{telltale.png} (apps).
+@end table
+
+@node Concept Index
+@unnumbered Concept Index
+
+@printindex cp
+
+@bye

@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+# SPDX-License-Identifier: CC-BY-SA-4.0
+#
+# Evidence for requirements verified by Inspection or by measurement, read by
+# scripts/traceability.sh (TLT-SRS-013). Tests, scripts and CI cite their
+# requirements in place; this file covers the rest.
+#
+#   <id> file <path>...         every path must exist in the repository
+#   <id> grep <path> <text>     <path> must contain <text>
+#   <id> measured <record>      a recorded measurement (re-measured at each release)
+TLT-SRS-001 file LICENSE LICENSES/GPL-3.0-or-later.txt
+TLT-SRS-003 file README.md NOTICE CONTRIBUTING.md SECURITY.md CHANGELOG.md
+TLT-SRS-004 file AGENTS.md CLAUDE.md
+TLT-SRS-005 file SKILL.md
+TLT-SRS-008 grep README.md Conforms to The Steelbore Standard
+TLT-SRS-009 grep README.md Component systems
+TLT-SRS-014 file CREDITS.md
+TLT-SRS-072 measured release tray, 600 s idle on the session bus: VmHWM 6504 kB (budget 12 MiB), 2026-12-05, i7-8665U
+TLT-SRS-108 measured release binary 2998152 bytes (budget 4194304), also gated by CI
+TLT-SRS-109 measured session get --json cold start 2.2 ms mean, 2 ms median (budget 25 ms), hyperfine -N --warmup 3, 2026-12-05, i7-8665U
+TLT-SRS-033 measured detect() 0.82 ms median live, classify() 1.9 ns (budget 10 ms), criterion, 2026-12-05, i7-8665U

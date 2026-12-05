@@ -88,6 +88,30 @@ jobs:
       # TLT-SRS-033 is measured on the reference machine; CI keeps it building.
       - run: cargo bench -p telltale-core --bench detect --no-run --locked
 
+  manual:
+    name: manual, traceability
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Texinfo and TeX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texinfo texlive-base texlive-plain-generic texlive-fonts-recommended
+      # TLT-SRS-102, TLT-SRS-104: Info and HTML at zero warnings, plus A4 PDF.
+      - run: sh scripts/build-manual.sh info html pdf
+      # TLT-SRS-013: every verified requirement has evidence; no unknown ids.
+      - run: sh scripts/traceability.sh > traceability.tsv
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: manual-and-traceability
+          path: |
+            traceability.tsv
+            doc/telltale.info
+            doc/telltale.html
+            doc/telltale.pdf
+
   msrv:
     name: minimum Rust (1.90)
     runs-on: ubuntu-24.04
