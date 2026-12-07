@@ -3,7 +3,7 @@
 #
 # On a pushed v* tag: checks the release gate, builds the release tarball
 # and a CycloneDX SBOM from the locked inputs (TLT-SRS-107), writes
-# SHA256SUMS, and creates a DRAFT GitHub release with those assets for the
+# SHA256SUMS, ships the validation notes (TLT-SRS-110), and creates a DRAFT GitHub release with those assets for the
 # maintainer to review and publish. Actions are pinned to commit SHAs.
 
 name: Release
@@ -46,6 +46,7 @@ jobs:
       - name: Checksums
         run: |
           cp traceability.tsv "dist/telltale-$VERSION-traceability.tsv"
+          cp doc/validation.txt "dist/telltale-$VERSION-validation.txt"
           (cd dist && sha256sum ./* > SHA256SUMS)
           cat dist/SHA256SUMS
       - name: Draft release

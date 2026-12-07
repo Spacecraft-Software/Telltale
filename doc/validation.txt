@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Mohamed Hammad <Mohamed.Hammad@SpacecraftSoftware.org>
+# SPDX-License-Identifier: CC-BY-SA-4.0
+#
+# Release validation notes (TLT-SRS-110, TLT-SRS-111). The release workflow
+# ships this file with each release. One record per target and release:
+#
+#   <target> <date> <version> <commit> state= conflict= tray= icon= tooltip= menu= orca= pass|fail [note]
+#
+# Targets: niri margo leftwm cosmic gnome kde-wayland kde-x11. Orca is
+# checked on gnome and on KDE Plasma (kde-wayland, kde-x11).
+#
+# Checklist, once per target:
+#
+#  1. Install Telltale from a package (or build: cargo build --release) and
+#     log into the target session.  On GNOME, enable the AppIndicator
+#     extension; on Niri and Margo, run a bar with a tray (e.g. Waybar).
+#  2. Make sure the indicator runs: it starts from XDG autostart at login, or
+#     run `telltale tray run &`.
+#  3. From the repository root, run
+#       sh scripts/validate-desktop.sh <target> [path/to/telltale]
+#     It checks the state, the absence of a conflict and the tray
+#     registration, then asks about the rest and appends a record here.
+#  4. Look at the icon: its glyph matches the state.  Expected states:
+#     leftwm, kde-x11: x11.  cosmic, gnome, kde-wayland: wayland_xwayland.
+#     niri, margo: wayland_xwayland with XWayland (xwayland-satellite on
+#     Niri), wayland without it.
+#  5. Hover the icon: the tooltip names the state, "Decided by ..." and the
+#     desktop.  Open its menu: the first line repeats the state; Re-detect
+#     refreshes it; Quit removes the icon.
+#  6. Orca (gnome, kde-wayland, kde-x11): start Orca (GNOME: Super+Alt+S;
+#     Plasma: System Settings > Accessibility > Screen Reader).  Move
+#     keyboard focus to the icon (GNOME: Ctrl+Alt+Tab to the top bar, then
+#     the arrow keys; Plasma: Meta+Alt+P to the panel, then Tab and the arrow
+#     keys).  Orca must speak the state in words, such as "Wayland with
+#     XWayland" or "X11".  Opening the menu speaks its state line.
+#  7. Optional, on bars (Waybar, Polybar): `telltale bar watch` shows the
+#     state and follows a Re-detect.
+#
+# Records:
