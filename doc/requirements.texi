@@ -693,7 +693,7 @@ Tracking: open.
 Before a release tag is pushed, the release shall be installed from each of the three package definitions into a clean environment, run once and uninstalled.
 
 @emph{Source: §25.3 · Priority: mandatory · Verify: Test · Status: draft — Rationale: a package that builds is not a package that installs.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-102
 @anchor{TLT-SRS-102}
