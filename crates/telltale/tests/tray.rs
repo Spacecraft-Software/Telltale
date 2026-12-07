@@ -431,11 +431,28 @@ fn sighup_redetects_within_100_ms() {
         "Telltale: Unknown session"
     );
 
-    // A compositor appears; SIGHUP must pick it up.
+    // A compositor appears; SIGHUP must pick it up. One connection and proxy,
+    // made before the signal, so the measured time is the daemon's and not
+    // the test's connection set-up (which, under a loaded parallel test run,
+    // alone could approach the budget).
     fake_compositor(&runtime.path().join("wayland-test"));
+    let connection = bus.connect();
+    // No property cache: SNI announces changes with NewTitle, not with
+    // PropertiesChanged, so a cached Title would never refresh.
+    let item = zbus::blocking::proxy::Builder::<zbus::blocking::Proxy<'_>>::new(&connection)
+        .destination(service.clone())
+        .unwrap()
+        .path("/StatusNotifierItem")
+        .unwrap()
+        .interface("org.kde.StatusNotifierItem")
+        .unwrap()
+        .cache_properties(zbus::proxy::CacheProperties::No)
+        .build()
+        .unwrap();
     signal(&tray, "-HUP");
     let took = wait_until(Duration::from_secs(2), || {
-        property_string(&bus, &service, "Title") == "Telltale: Wayland"
+        item.get_property::<String>("Title")
+            .is_ok_and(|t| t == "Telltale: Wayland")
     });
     let took = took.expect("title updated after SIGHUP");
     assert!(took <= Duration::from_millis(100), "{took:?}");
