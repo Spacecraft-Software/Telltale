@@ -46,7 +46,8 @@ fn diagnostic_codes() -> Value {
         "CONFIG_UNREADABLE": "warn — the configuration file could not be read or parsed and is ignored",
         "CONFIG_VALUE": "warn — a configuration value is not recognised and its default applies",
         "NO_TRAY_HOST": "warn (tray run) — no StatusNotifierWatcher yet; the icon appears when a tray host starts",
-        "TRAY_HOST_LOST": "warn (tray run) — the tray host went away; the item re-registers when it returns"
+        "TRAY_HOST_LOST": "warn (tray run) — the tray host went away; the item re-registers when it returns",
+        "TRAY_REREGISTER": "info (tray run) — a tray host appeared without the SNI service noticing; the item was restarted to register"
     })
 }
 

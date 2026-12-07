@@ -52,6 +52,76 @@ enum Event {
     NameLost,
     WatcherOffline,
     WatcherOnline,
+    /// The tray host's well-known name gained an owner (our own watch).
+    HostAppeared,
+    /// The tray host's well-known name lost its owner (our own watch).
+    HostGone,
+}
+
+/// How long `ksni` gets to confirm a newly appeared tray host before the
+/// SNI service is restarted. It normally confirms within milliseconds.
+const HOST_CONFIRM_GRACE: Duration = Duration::from_millis(300);
+
+/// Tracks whether the tray host is present and whether `ksni` registered
+/// with it, and decides when to restart the SNI service.
+///
+/// `ksni` 0.3.8 tries to register first and subscribes to the host's
+/// `NameOwnerChanged` only afterwards, so a host that appears in between is
+/// never noticed and the icon never shows (TLT-SRS-067). Telltale watches the
+/// host itself, subscribed before `ksni` starts; when the host is present but
+/// `ksni` still reports it offline after [`HOST_CONFIRM_GRACE`], the service
+/// is restarted, which registers at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct HostTracker {
+    host_present: bool,
+    ksni_online: bool,
+    confirm_by: Option<Instant>,
+}
+
+impl HostTracker {
+    const fn new(host_present: bool) -> Self {
+        // ksni reports nothing when its first registration succeeds.
+        Self {
+            host_present,
+            ksni_online: true,
+            confirm_by: None,
+        }
+    }
+
+    fn host_appeared(&mut self, now: Instant) {
+        self.host_present = true;
+        if !self.ksni_online {
+            self.confirm_by = Some(now + HOST_CONFIRM_GRACE);
+        }
+    }
+
+    fn host_gone(&mut self) {
+        self.host_present = false;
+        self.confirm_by = None;
+    }
+
+    fn ksni_online(&mut self) {
+        self.ksni_online = true;
+        self.confirm_by = None;
+    }
+
+    fn ksni_offline(&mut self, now: Instant) {
+        self.ksni_online = false;
+        // The host may already be back: ksni's report can trail our watch.
+        if self.host_present {
+            self.confirm_by = Some(now + HOST_CONFIRM_GRACE);
+        }
+    }
+
+    /// `true` when ksni missed a present host and must be restarted.
+    fn restart_due(&self, now: Instant) -> bool {
+        self.host_present && !self.ksni_online && self.confirm_by.is_some_and(|at| at <= now)
+    }
+
+    fn restarted(&mut self) {
+        self.ksni_online = true;
+        self.confirm_by = None;
+    }
 }
 
 /// Options of `tray run`.
@@ -100,53 +170,74 @@ pub fn run(
     );
     report_theme(profile, &theme, command);
 
+    // Subscribe to the host's appearances before asking whether it is
+    // there and before ksni starts, so no appearance can slip between.
+    watch_host(&bus, sender.clone(), command)?;
     let host_present = has_owner(&bus, WATCHER);
-    let deadline = if host_present {
-        None
-    } else {
-        Diagnostic::new(
-            Severity::Warn,
-            "NO_TRAY_HOST",
-            "no StatusNotifierWatcher yet; the icon appears when a tray host starts",
-            command,
-        )
-        .hint("telltale session get")
-        .emit(profile);
-        options
-            .host_timeout
-            .map(|s| Instant::now() + Duration::from_secs(u64::from(s)))
+    let mut host_deadline = initial_host_deadline(host_present, options, profile, command);
+
+    let spawn = |detection: Detection| spawn_indicator(detection, &theme, style, &sender, command);
+    let mut detection = detect(&SystemProbes::new());
+    let mut handle = spawn(detection.clone())?;
+    let mut tracker = HostTracker::new(host_present);
+
+    let outcome = loop {
+        let deadline = [host_deadline, tracker.confirm_by]
+            .into_iter()
+            .flatten()
+            .min();
+        let event = match next_event(&receiver, deadline) {
+            Next::Event(event) => event,
+            Next::Closed => break LoopEnd::Stopped,
+            Next::Timeout => {
+                let now = Instant::now();
+                if host_deadline.is_some_and(|at| at <= now) {
+                    break LoopEnd::HostTimeout;
+                }
+                if tracker.restart_due(now) {
+                    Diagnostic::new(
+                        Severity::Info,
+                        "TRAY_REREGISTER",
+                        "the tray host appeared unnoticed; restarting the tray item",
+                        command,
+                    )
+                    .emit(profile);
+                    handle.shutdown().wait();
+                    handle = spawn(detection.clone())?;
+                    tracker.restarted();
+                }
+                continue;
+            }
+        };
+        let now = Instant::now();
+        match event {
+            Event::Redetect | Event::Signal(SIGHUP) => {
+                detection = detect(&SystemProbes::new());
+                let update = detection.clone();
+                handle.update(|t| t.set_detection(update));
+            }
+            Event::HostAppeared => {
+                host_deadline = None;
+                tracker.host_appeared(now);
+            }
+            Event::HostGone => tracker.host_gone(),
+            Event::WatcherOnline => {
+                host_deadline = None;
+                tracker.ksni_online();
+            }
+            Event::WatcherOffline => {
+                tracker.ksni_offline(now);
+                Diagnostic::new(
+                    Severity::Warn,
+                    "TRAY_HOST_LOST",
+                    "the tray host went away; waiting for it to return",
+                    command,
+                )
+                .emit(profile);
+            }
+            Event::Quit | Event::Signal(_) | Event::NameLost => break LoopEnd::Stopped,
+        }
     };
-
-    let indicator = Indicator::new(detect(&SystemProbes::new()), &theme, style, sender);
-    let handle = indicator.assume_sni_available(true).spawn().map_err(|e| {
-        AppError::new(
-            "BUS_UNAVAILABLE",
-            BUS_UNAVAILABLE,
-            format!("tray service: {e}"),
-            "telltale describe --json",
-            command,
-        )
-    })?;
-
-    let outcome = event_loop(&receiver, deadline, |event| match event {
-        Event::Redetect | Event::Signal(SIGHUP) => {
-            let detection = detect(&SystemProbes::new());
-            handle.update(|t| t.set_detection(detection));
-            Flow::Continue
-        }
-        Event::WatcherOnline => Flow::HostAppeared,
-        Event::WatcherOffline => {
-            Diagnostic::new(
-                Severity::Warn,
-                "TRAY_HOST_LOST",
-                "the tray host went away; waiting for it to return",
-                command,
-            )
-            .emit(profile);
-            Flow::Continue
-        }
-        Event::Quit | Event::Signal(_) | Event::NameLost => Flow::Stop,
-    });
     // Unregisters the item before exit (TLT-SRS-069).
     handle.shutdown().wait();
     match outcome {
@@ -161,42 +252,113 @@ pub fn run(
     }
 }
 
-enum Flow {
-    Continue,
-    HostAppeared,
-    Stop,
-}
-
 enum LoopEnd {
     Stopped,
     HostTimeout,
 }
 
-/// The serial event loop. Waits without a timeout unless a host deadline is
-/// pending, so the idle daemon never wakes on its own.
-fn event_loop(
-    receiver: &Receiver<Event>,
-    mut deadline: Option<Instant>,
-    mut on_event: impl FnMut(Event) -> Flow,
-) -> LoopEnd {
-    loop {
-        let event = match deadline {
-            Some(at) => match receiver.recv_timeout(at.saturating_duration_since(Instant::now())) {
-                Ok(event) => event,
-                Err(RecvTimeoutError::Timeout) => return LoopEnd::HostTimeout,
-                Err(RecvTimeoutError::Disconnected) => return LoopEnd::Stopped,
-            },
-            None => match receiver.recv() {
-                Ok(event) => event,
-                Err(_) => return LoopEnd::Stopped,
-            },
-        };
-        match on_event(event) {
-            Flow::Continue => {}
-            Flow::HostAppeared => deadline = None,
-            Flow::Stop => return LoopEnd::Stopped,
-        }
+/// Warns once when no tray host is present, and returns the
+/// `--host-timeout` deadline that then applies (TLT-SRS-067).
+fn initial_host_deadline(
+    host_present: bool,
+    options: &Options,
+    profile: &Profile,
+    command: &str,
+) -> Option<Instant> {
+    if host_present {
+        return None;
     }
+    Diagnostic::new(
+        Severity::Warn,
+        "NO_TRAY_HOST",
+        "no StatusNotifierWatcher yet; the icon appears when a tray host starts",
+        command,
+    )
+    .hint("telltale session get")
+    .emit(profile);
+    options
+        .host_timeout
+        .map(|s| Instant::now() + Duration::from_secs(u64::from(s)))
+}
+
+/// Starts the SNI service for `detection`.
+fn spawn_indicator(
+    detection: Detection,
+    theme: &Resolved,
+    style: IconStyle,
+    sender: &Sender<Event>,
+    command: &str,
+) -> Result<ksni::blocking::Handle<Indicator>, AppError> {
+    Indicator::new(detection, theme, style, sender.clone())
+        .assume_sni_available(true)
+        .spawn()
+        .map_err(|e| {
+            AppError::new(
+                "BUS_UNAVAILABLE",
+                BUS_UNAVAILABLE,
+                format!("tray service: {e}"),
+                "telltale describe --json",
+                command,
+            )
+        })
+}
+
+enum Next {
+    Event(Event),
+    Timeout,
+    Closed,
+}
+
+/// Waits for the next event, or until `deadline`. Without a deadline it
+/// waits indefinitely, so the idle daemon never wakes on its own.
+fn next_event(receiver: &Receiver<Event>, deadline: Option<Instant>) -> Next {
+    match deadline {
+        Some(at) => match receiver.recv_timeout(at.saturating_duration_since(Instant::now())) {
+            Ok(event) => Next::Event(event),
+            Err(RecvTimeoutError::Timeout) => Next::Timeout,
+            Err(RecvTimeoutError::Disconnected) => Next::Closed,
+        },
+        None => receiver.recv().map_or(Next::Closed, Next::Event),
+    }
+}
+
+/// Forwards the tray host's appearances and disappearances. The match rule
+/// is installed before this returns, so the caller can then check presence
+/// without a gap.
+fn watch_host(
+    bus: &zbus::blocking::Connection,
+    sender: Sender<Event>,
+    command: &str,
+) -> Result<(), AppError> {
+    let bus_error = |e: zbus::Error| {
+        AppError::new(
+            "BUS_UNAVAILABLE",
+            BUS_UNAVAILABLE,
+            format!("watch the tray host: {e}"),
+            "telltale describe --json",
+            command,
+        )
+    };
+    let dbus = zbus::blocking::fdo::DBusProxy::new(bus).map_err(bus_error)?;
+    let changes = dbus
+        .receive_name_owner_changed_with_args(&[(0, WATCHER)])
+        .map_err(bus_error)?;
+    let _ = thread::Builder::new()
+        .name("telltale-host".to_owned())
+        .spawn(move || {
+            for change in changes {
+                let Ok(args) = change.args() else { continue };
+                let event = if args.new_owner().is_some() {
+                    Event::HostAppeared
+                } else {
+                    Event::HostGone
+                };
+                if sender.send(event).is_err() {
+                    return;
+                }
+            }
+        });
+    Ok(())
 }
 
 /// Requests the single-instance name, allowing a native frontend to take it
@@ -559,26 +721,60 @@ mod tests {
     }
 
     #[test]
-    fn event_loop_times_out_only_with_a_deadline() {
+    fn next_event_times_out_only_with_a_deadline() {
         let (sender, receiver) = mpsc::channel();
         let deadline = Some(Instant::now() + Duration::from_millis(20));
-        assert!(matches!(
-            event_loop(&receiver, deadline, |_| Flow::Continue),
-            LoopEnd::HostTimeout
-        ));
-        sender.send(Event::WatcherOnline).unwrap();
+        assert!(matches!(next_event(&receiver, deadline), Next::Timeout));
         sender.send(Event::Quit).unwrap();
-        let mut seen = Vec::new();
-        let end = event_loop(&receiver, deadline, |e| {
-            seen.push(e);
-            if e == Event::Quit {
-                Flow::Stop
-            } else {
-                Flow::HostAppeared
-            }
-        });
-        assert!(matches!(end, LoopEnd::Stopped));
-        assert_eq!(seen, [Event::WatcherOnline, Event::Quit]);
+        assert!(matches!(
+            next_event(&receiver, None),
+            Next::Event(Event::Quit)
+        ));
+        drop(sender);
+        assert!(matches!(next_event(&receiver, None), Next::Closed));
+    }
+
+    // TLT-SRS-066, TLT-SRS-067: the ksni start-up race and its neighbours.
+    #[test]
+    fn host_tracker_restarts_only_when_ksni_missed_a_present_host() {
+        let t0 = Instant::now();
+        let late = t0 + HOST_CONFIRM_GRACE;
+
+        // Host present from the start: ksni registered, nothing to do.
+        let tracker = HostTracker::new(true);
+        assert!(!tracker.restart_due(late));
+
+        // The race: ksni fails to register (offline), then the host appears
+        // and ksni, not yet subscribed, never reports it online.
+        let mut tracker = HostTracker::new(false);
+        tracker.ksni_offline(t0);
+        tracker.host_appeared(t0);
+        assert!(!tracker.restart_due(t0), "not before the grace period");
+        assert!(tracker.restart_due(late));
+        tracker.restarted();
+        assert!(!tracker.restart_due(late));
+
+        // Same race, with ksni's offline report trailing our host watch.
+        let mut tracker = HostTracker::new(false);
+        tracker.host_appeared(t0);
+        tracker.ksni_offline(t0);
+        assert!(tracker.restart_due(late));
+
+        // Normal late host: ksni notices it and reports online.
+        let mut tracker = HostTracker::new(false);
+        tracker.ksni_offline(t0);
+        tracker.host_appeared(t0);
+        tracker.ksni_online();
+        assert!(!tracker.restart_due(late));
+
+        // Host restart: offline, gone, back, online. No restart.
+        let mut tracker = HostTracker::new(true);
+        tracker.ksni_offline(t0);
+        tracker.host_gone();
+        assert!(!tracker.restart_due(late), "host away: wait for it");
+        tracker.host_appeared(t0);
+        tracker.ksni_online();
+        assert!(!tracker.restart_due(late));
     }
 
     // TLT-SRS-080: --icon-style beats the configuration, which beats colour.
