@@ -99,6 +99,6 @@ jobs:
           GUIX_PROFILE="$HOME/.guix-profile"; . "$GUIX_PROFILE/etc/profile"
           telltale --version --json
           telltale session get --json
-          ls "$GUIX_PROFILE/etc/xdg/autostart/telltale-tray.desktop" "$GUIX_PROFILE/lib/systemd/user/telltale-tray.service" "$GUIX_PROFILE/share/info/telltale.info"
+          ls "$GUIX_PROFILE/etc/xdg/autostart/telltale-tray.desktop" "$GUIX_PROFILE/lib/systemd/user/telltale-tray.service" "$GUIX_PROFILE"/share/info/telltale.info*
           guix package -r telltale
           test ! -e "$GUIX_PROFILE/bin/telltale"

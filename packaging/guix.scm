@@ -543,9 +543,9 @@
 (define rust-serde-derive-1.0.229
   (crate-source "serde_derive" "1.0.229"
                 "0j4k63i7h1bikxwz2c89ig0hrwbnl9mz1czn85xx99x5cc9dg9g7"))
-(define rust-serde-json-1.0.154
-  (crate-source "serde_json" "1.0.154"
-                "1mjby21g8fxhrsfp73yz8wg6n2f4h23ah0nczds409l53f5wrsg7"))
+(define rust-serde-json-1.0.157
+  (crate-source "serde_json" "1.0.157"
+                "1k5rgrb1glikgq6gqn0lb9zgmj6v6gc1wp5px74xyn2bhpbhgg6y"))
 (define rust-serde-norway-0.9.42
   (crate-source "serde_norway" "0.9.42"
                 "130nx1r3nwydglq1yrrcydavd6w5zj219zsimc7m1zdmi6ag4274"))
@@ -931,7 +931,7 @@
    rust-serde-1.0.229
    rust-serde-core-1.0.229
    rust-serde-derive-1.0.229
-   rust-serde-json-1.0.154
+   rust-serde-json-1.0.157
    rust-serde-norway-0.9.42
    rust-serde-repr-0.1.21
    rust-serde-spanned-1.1.3
