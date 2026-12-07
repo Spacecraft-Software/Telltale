@@ -22,3 +22,6 @@ TLT-SRS-033 measured detect() 0.82 ms median live, classify() 1.9 ns (budget 10 
 TLT-SRS-011 file Cargo.lock rust-toolchain.toml flake.lock
 TLT-SRS-096 grep doc/telltale.texi @node Waybar
 TLT-SRS-104 grep doc/telltale.texi @node Interfaces
+TLT-SRS-007 grep README.md Assurance category (§19): C
+TLT-SRS-007 grep AGENTS.md assurance category C
+TLT-SRS-007 measured PROJECTS.md row declares Category C: Spacecraft-Software/Projects#24, merged 2026-12-07

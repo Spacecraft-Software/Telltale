@@ -57,7 +57,7 @@ Tracking: verified.
 The @code{README.md}, @code{AGENTS.md} and @code{PROJECTS.md} entries shall each declare the same assurance category.
 
 @emph{Source: §19.2 · Priority: mandatory · Verify: Inspection · Status: draft — Rationale: the category determines the evidence owed.}
-Tracking: open.
+Tracking: verified.
 
 @item TLT-SRS-008
 @anchor{TLT-SRS-008}

@@ -16,6 +16,10 @@ homepage = "https://Telltale.SpacecraftSoftware.org/"
 readme = "README.md"
 keywords = ["wayland", "x11", "xwayland", "tray", "indicator"]
 categories = ["command-line-utilities", "os::linux-apis"]
+# Not published to crates.io: the name `telltale` belongs to an unrelated
+# project there (decision D-2, 2026-12-07). Telltale ships through Guix,
+# Nix and the AUR.
+publish = false
 
 [workspace.dependencies]
 telltale-core = { path = "crates/telltale-core", version = "0.1.0" }
