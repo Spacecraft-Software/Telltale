@@ -1,8 +1,8 @@
 # AGENTS.md — Telltale
 
 Context for coding agents working in this repository. Keep it current; it is
-the single source of project knowledge for agents (`CLAUDE.md` only imports
-it).
+the single source of project knowledge for agents, Claude Code included;
+there is no `CLAUDE.md`.
 
 ## What this is
 

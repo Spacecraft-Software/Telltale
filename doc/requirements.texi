@@ -30,7 +30,7 @@ Tracking: verified.
 @item TLT-SRS-004
 @anchor{TLT-SRS-004}
 @cindex TLT-SRS-004
-The repository root shall contain a version-controlled @code{AGENTS.md}, plus a @code{CLAUDE.md} that consists of an @code{@@AGENTS.md} import and Claude-only content.
+The repository root shall contain a version-controlled @code{AGENTS.md} as its only agent context file, and no @code{CLAUDE.md}.
 
 @emph{Source: §5.7 · Priority: mandatory · Verify: Inspection · Status: draft — Rationale: one source of truth for coding agents.}
 Tracking: verified.
