@@ -61,7 +61,7 @@ pub fn describe(
         "output_formats": ["json", "jsonl", "yaml", "csv", "explore"],
         "mcp_available": false,
         "schema_command": "telltale schema",
-        "context_files": ["AGENTS.md", "CLAUDE.md", "SKILL.md", "CONTRIBUTING.md"],
+        "context_files": ["AGENTS.md", "SKILL.md", "CONTRIBUTING.md"],
         "profile": profile
     });
     let data = select_fields(data, fields, command, "telltale schema describe")?;

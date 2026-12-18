@@ -10,7 +10,7 @@
 #   <id> measured <record>      a recorded measurement (re-measured at each release)
 TLT-SRS-001 file LICENSE LICENSES/GPL-3.0-or-later.txt
 TLT-SRS-003 file README.md NOTICE CONTRIBUTING.md SECURITY.md CHANGELOG.md
-TLT-SRS-004 file AGENTS.md CLAUDE.md
+TLT-SRS-004 file AGENTS.md
 TLT-SRS-005 file SKILL.md
 TLT-SRS-008 grep README.md Conforms to The Steelbore Standard
 TLT-SRS-009 grep README.md Component systems
